@@ -34,11 +34,13 @@ describe('tasksByAdult', () => {
 describe('canStart et pickTasks', () => {
   const tasks = [task(1), task(2, { crew: 'child_adult' })];
 
-  it('demande une tâche avec un enfant en famille, et un adulte entre parents', () => {
+  it('demande au moins une tâche, et un adulte entre parents', () => {
     const board = { tasks, members: [member(1, 'adult')] };
-    expect(canStart(board, 'family', [1])).toBe(false);
+    expect(canStart(board, 'family', [1])).toBe(true);
     expect(canStart(board, 'family', [1, 2])).toBe(true);
     expect(canStart(board, 'parents', [1])).toBe(true);
+    expect(canStart(board, 'family', [])).toBe(false);
+    expect(canStart(board, 'family', [99])).toBe(false);
     expect(canStart(board, 'parents', [])).toBe(false);
     expect(canStart({ tasks, members: [member(1, 'child')] }, 'parents', [1])).toBe(false);
   });

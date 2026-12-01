@@ -6,7 +6,7 @@ import {
 } from '@dnd-kit/core';
 import { challengesFor } from '../../../../shared/challenges.ts';
 import { drawAssignments } from '../../../../shared/draw.ts';
-import { diceRollers, gameProgress, isPlaying, isStep, pickTasks } from '../../../../shared/session.ts';
+import { diceRollers, gameProgress, isPlaying, isStep, pickTasks, withChild } from '../../../../shared/session.ts';
 import type { Board, Challenge, Lang, Member, Mode, Task, Universe } from '../../../../shared/types.ts';
 import { api } from '../../common/lib/api.ts';
 import { assignedMembers, patchTask, toggleId } from '../../common/lib/board.ts';
@@ -190,7 +190,9 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       setPreview(new Map(result.assignments));
       setPhase('tasksDone');
       await wait(LANDED_MS);
-      say(UNIVERSE_TEXTS[result.universe].start, result.lang);
+      if (board.tasks.some((task) => ids.includes(task.id) && withChild(task))) {
+        say(UNIVERSE_TEXTS[result.universe].start, result.lang);
+      }
     }, (b) => ({ ...b, tasks: pickTasks(b.tasks, ids) })).finally(() => {
       setPhase(null);
       setRolledLang(null);

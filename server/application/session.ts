@@ -17,10 +17,11 @@ export function startSession(store: BoardStore, mode: Mode, ids: number[], lang?
     store.setMeta('mode', mode);
     if (lang) store.setMeta('lang', lang);
     if (mode === 'family') {
+      // Tire aussi la tâche du dé rigolo ; aucune si la partie n'a pas de tâche avec un enfant.
       const { tasks, game: last } = store.getBoard();
       const taskId = pickFunTask(tasks, ids);
       const fun = taskId === null ? null : { taskId, challenge: null };
-      store.setGame({ ...NO_GAME, count: last.count + 1, taskIds: ids, fun, universe: nextUniverse(last) });
+      store.setGame({ ...NO_GAME, count: last.count + 1, taskIds: ids, fun, universe: nextUniverse(last, taskId !== null) });
     } else {
       stopGame(store);
     }

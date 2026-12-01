@@ -7,6 +7,9 @@ import { say, useCanSpeak } from '../../common/lib/speech.ts';
 import { ArrowIcon, CheckIcon, PersonIcon, SpeakIcon } from '../../common/ui/icons.tsx';
 import { postItStyle } from './postit.ts';
 
+/** Au-delà, le nom prend 3 lignes ou plus sur un petit post-it. */
+const LONG_NAME = 30;
+
 interface Props {
   task: Task;
   members: Member[];
@@ -27,10 +30,11 @@ export function CardContent({ task, members, lang, fun, onOpen, onMove }: Omit<P
     action();
   };
   const moveLabel = both(task.done ? t.todo : t.done);
+  const isLong = Math.max(task.nameFr.length, task.nameEs.length) > LONG_NAME;
   const name = ordered({ fr: task.nameFr, es: task.nameEs }, lang);
 
   return (
-    <div className="card-main" onClick={onOpen}>
+    <div className={isLong ? 'card-main card-long' : 'card-main'} onClick={onOpen}>
       {canSpeak && (
         <button className="card-speak" onClick={handle(() => say({ fr: task.nameFr, es: task.nameEs }, lang))} aria-label={both(t.listen)}>
           <SpeakIcon />

@@ -14,6 +14,8 @@ export type Mutate = (call: () => Promise<unknown>, optimistic?: (board: Board) 
 export function useBoard() {
   const [board, setBoard] = useState<Board | null>(null);
   const [locked, setLocked] = useState(false);
+  /** Le serveur ne répond pas : on garde l'affichage actuel et on prévient, en réessayant à chaque polling. */
+  const [offline, setOffline] = useState(false);
   const version = useRef(0);
   const paused = useRef(false);
 
@@ -22,10 +24,15 @@ export function useBoard() {
     try {
       const next = await api.board();
       setLocked(false);
+      setOffline(false);
       if (started === version.current) setBoard(next);
     } catch (error) {
-      // Code famille requis ; sinon serveur momentanément injoignable : on garde l'affichage actuel.
-      if (error instanceof Unauthorized) setLocked(true);
+      if (error instanceof Unauthorized) {
+        setLocked(true); // code famille requis : le serveur répond
+        setOffline(false);
+      } else {
+        setOffline(true);
+      }
     }
   }, []);
 
@@ -52,5 +59,5 @@ export function useBoard() {
     paused.current = value;
   }, []);
 
-  return { board, locked, refresh, mutate, setPaused };
+  return { board, locked, offline, refresh, mutate, setPaused };
 }

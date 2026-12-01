@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -137,14 +137,14 @@ describe('API', () => {
     expect((await board()).garden).toEqual({ flowers: 1, animals: 1 });
   });
 
-  it('refuse une session sans tâche valide, ou en famille sans tâche avec un enfant', async () => {
+  it('refuse une session sans tâche valide, accepte une partie sans tâche avec un enfant', async () => {
     const [a] = (await board()).tasks.map((t) => t.id);
     const draw = async (body?: unknown) => (await send('POST', '/api/draw', body)).status;
     expect(await draw()).toBe(400);
     expect(await draw({ mode: 'parents', taskIds: [] })).toBe(400);
     expect(await draw({ mode: 'parents', taskIds: [a, 999] })).toBe(400);
-    expect(await draw({ mode: 'family', taskIds: [a] })).toBe(400); // tâche d'adulte seul
     expect((await board()).tasks.some((t) => t.picked)).toBe(false);
+    expect(await draw({ mode: 'family', taskIds: [a] })).toBe(200); // tâche d'adulte seul
   });
 
   it('enregistre la fréquence et le lien entre deux tâches, et refuse les valeurs invalides', async () => {
@@ -276,5 +276,26 @@ describe('upload de photos', () => {
 
   it('nettoie le nom de fichier', () => {
     expect(photoFileName('../../etc/Mon Doudou!.png', 1)).toBe('1-mon-doudou-.png');
+  });
+});
+
+describe('fichiers statiques', () => {
+  it('fait vérifier la page à chaque visite, et garde les fichiers versionnés', async () => {
+    const staticDir = mkdtempSync(join(tmpdir(), 'web-'));
+    mkdirSync(join(staticDir, 'assets'));
+    writeFileSync(join(staticDir, 'index.html'), '<!doctype html><title>Tâches</title>');
+    writeFileSync(join(staticDir, 'sw.js'), '// sw');
+    writeFileSync(join(staticDir, 'assets', 'index-abc.js'), '// app');
+    const web = createApp({ store: memoryStore(), photosDir: '/nonexistent', staticDir });
+    const cache = async (path: string) => {
+      const res = await web.request(path);
+      expect(res.status).toBe(200);
+      return res.headers.get('Cache-Control');
+    };
+    expect(await cache('/')).toBe('no-cache');
+    expect(await cache('/gestion')).toBe('no-cache');
+    expect(await cache('/sw.js')).toBe('no-cache');
+    expect(await cache('/assets/index-abc.js')).toContain('immutable');
+    expect(await cache('/assets/ancien.js')).toBe('no-cache'); // disparu : c'est la page qui est renvoyée
   });
 });
