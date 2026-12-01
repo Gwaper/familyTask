@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Board } from '../../../../shared/types.ts';
 import { createApp, photoFileName } from '../../../../server/adapters/http/app.ts';
@@ -167,6 +167,59 @@ describe('API', () => {
   it('liste zéro photo si le dossier est absent et refuse les chemins hors du dossier', async () => {
     expect(await (await send('GET', '/api/photos')).json()).toEqual([]);
     expect((await send('GET', '/photos/..%2F..%2Fetc%2Fpasswd')).status).toBe(404);
+  });
+});
+
+describe('caractérisation : membres, ordre, messages d’erreur', () => {
+  it('modifie puis supprime un membre, et renvoie 404 ensuite', async () => {
+    const { id } = await (await send('POST', '/api/members', { name: 'Léa', color: '#22c55e', avatar: '👧' })).json();
+    const patched = await send('PATCH', `/api/members/${id}`, { name: ' Lou ', role: 'child' });
+    expect([patched.status, await patched.json()]).toEqual([200, { ok: true }]);
+    expect((await board()).members.find((m) => m.id === id)).toMatchObject({ name: 'Lou', role: 'child', avatar: '👧' });
+    expect((await send('PATCH', `/api/members/${id}`, { name: '' })).status).toBe(400);
+    expect((await send('DELETE', `/api/members/${id}`)).status).toBe(200);
+    const missing = await send('PATCH', `/api/members/${id}`, { name: 'Lou' });
+    expect([missing.status, await missing.json()]).toEqual([404, { error: 'not found' }]);
+    expect((await send('DELETE', `/api/members/${id}`)).status).toBe(404);
+  });
+
+  it('réordonne les tâches, les membres et les surprises', async () => {
+    const before = await board();
+    const reversed = {
+      tasks: before.tasks.map((t) => t.id).reverse(),
+      members: before.members.map((m) => m.id).reverse(),
+      surprises: before.surprises.map((s) => s.id).reverse(),
+    };
+    for (const [table, ids] of Object.entries(reversed)) {
+      const res = await send('PUT', `/api/${table}/order`, { ids });
+      expect([res.status, await res.json()]).toEqual([200, { ok: true }]);
+    }
+    const after = await board();
+    expect(after.tasks.map((t) => t.id)).toEqual(reversed.tasks);
+    expect(after.members.map((m) => m.id)).toEqual(reversed.members);
+    expect(after.surprises.map((s) => s.id)).toEqual(reversed.surprises);
+    const invalid = await send('PUT', '/api/tasks/order', { ids: ['a'] });
+    expect([invalid.status, await invalid.json()]).toEqual([400, { error: 'invalid body' }]);
+  });
+});
+
+describe('caractérisation : front buildé', () => {
+  beforeEach(() => {
+    const dir = mkdtempSync(join(tmpdir(), 'kanban-web-'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Kanban</title>');
+    writeFileSync(join(dir, 'app.js'), 'console.log(1);');
+    // serveStatic attend un dossier relatif au répertoire courant.
+    app = createApp({ store: memoryStore(), photosDir: '/nonexistent', staticDir: relative(process.cwd(), dir) });
+  });
+
+  it('sert les fichiers, renvoie index.html pour les adresses du front, et garde l’API', async () => {
+    const script = await send('GET', '/app.js');
+    expect([script.status, await script.text()]).toEqual([200, 'console.log(1);']);
+    for (const path of ['/', '/gestion', '/manage']) {
+      const page = await send('GET', path);
+      expect([page.status, await page.text()]).toEqual([200, '<!doctype html><title>Kanban</title>']);
+    }
+    expect((await send('GET', '/api/health')).status).toBe(200);
   });
 });
 
