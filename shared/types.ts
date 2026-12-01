@@ -112,6 +112,24 @@ export type MemberInput = Pick<Member, 'name' | 'color' | 'avatar'> & Partial<Me
 export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'frequency' | 'done' | 'crew' | 'sameAs' | 'picked'>;
 export type TaskInput = Pick<Task, 'nameFr' | 'icon'> & Partial<TaskFields>;
 
+/** Défi rigolo : une façon de faire la tâche (voix, bruit, petit rôle), sans étape en plus et sans courir. */
+export interface Challenge {
+  emoji: string;
+  fr: string;
+  es: string;
+}
+
+/** Listes ordonnées du tableau : routes `/api/<table>/:id` et `/api/<table>/order`. */
+export const ORDERED_TABLES = ['tasks', 'members', 'surprises'] as const;
+export type OrderedTable = (typeof ORDERED_TABLES)[number];
+
+/** Réponse de `POST /api/draw` : langue prioritaire (inchangée entre parents), univers, puis [id de tâche, ids des membres tirés]. */
+export interface DrawResult {
+  lang: Lang;
+  universe: Universe;
+  assignments: [number, number[]][];
+}
+
 export const PHOTO_PREFIX = 'photo:';
 /** Icône dessinée des deux chats, un blanc et un marron. */
 export const CATS_ICON = 'icon:cats';

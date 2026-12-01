@@ -15,5 +15,5 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client"]
   },
-  "include": ["shared", "server", "web/src", "vite.config.ts", "vitest.config.ts"]
+  "include": ["shared", "server", "web/src", "tests", "vite.config.ts", "vitest.config.ts"]
 }
