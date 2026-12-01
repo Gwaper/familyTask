@@ -30,7 +30,7 @@ export function CardContent({ task, members, lang, onOpen, onMove }: Omit<Props,
   return (
     <div className="card-main" onClick={onOpen}>
       {canSpeak && (
-        <button className="card-speak" onClick={handle(() => say({ fr: task.nameFr, es: task.nameEs }))} aria-label={both(t.listen)}>
+        <button className="card-speak" onClick={handle(() => say({ fr: task.nameFr, es: task.nameEs }, lang))} aria-label={both(t.listen)}>
           <SpeakIcon />
         </button>
       )}

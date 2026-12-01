@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
-import { importFamilyTasks } from './familyTasks.ts';
+import { applyFamilyCrews, importFamilyTasks } from './familyTasks.ts';
 import { applyDueReset, isValidTime, type ResetConfig } from './reset.ts';
 
 const port = Number(process.env.PORT ?? 8090);
@@ -20,6 +20,8 @@ mkdirSync(photosDir, { recursive: true });
 const db = openDb(join(dataDir, 'kanban.db'));
 const imported = importFamilyTasks(db);
 if (imported > 0) console.log(`Tâches de la famille ajoutées : ${imported}`);
+const adjusted = applyFamilyCrews(db);
+if (adjusted > 0) console.log(`Réglages de la famille appliqués : ${adjusted}`);
 
 const checkReset = () => {
   if (applyDueReset(db, new Date(), reset)) console.log(`Remise à zéro des tâches récurrentes (${new Date().toISOString()})`);

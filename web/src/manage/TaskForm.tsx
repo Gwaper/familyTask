@@ -59,7 +59,7 @@ export function TaskForm({ task, tasks, onSave, onCancel }: Props) {
         {!task && <h3 className="edit-title"><Bi text={t.newTask} /></h3>}
         {nameField('fr', t.nameFr, nameFr)}
         {nameField('es', t.nameEs, nameEs, canSpeak && (
-          <button type="button" className="icon-button" onClick={() => say({ fr: nameFr, es: nameEs })} aria-label={both(t.listen)} title={both(t.listen)}>
+          <button type="button" className="icon-button" onClick={() => say({ fr: nameFr, es: nameEs }, 'es')} aria-label={both(t.listen)} title={both(t.listen)}>
             <SpeakIcon />
           </button>
         ))}

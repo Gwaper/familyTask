@@ -77,6 +77,21 @@ describe('API', () => {
     expect((await send('PUT', '/api/mode', { mode: 'enfants' })).status).toBe(400);
   });
 
+  it('retient la partie en cours, son arrêt, et ne compte pas les sessions parents', async () => {
+    const [a, b] = (await board()).tasks.map((t) => t.id);
+    expect((await board()).game).toEqual({ count: 0, taskIds: [], stopped: false });
+    await send('PATCH', `/api/tasks/${a}`, { crew: 'child' });
+    await send('POST', '/api/draw', { mode: 'family', taskIds: [a] });
+    expect((await board()).game).toEqual({ count: 1, taskIds: [a], stopped: false });
+    expect((await send('POST', '/api/game/stop')).status).toBe(200);
+    expect((await board()).game).toEqual({ count: 1, taskIds: [a], stopped: true });
+    expect((await board()).tasks[0]).toMatchObject({ picked: true, done: false });
+    await send('POST', '/api/draw', { mode: 'family', taskIds: [a, b] });
+    expect((await board()).game).toEqual({ count: 2, taskIds: [a, b], stopped: false });
+    await send('POST', '/api/draw', { mode: 'parents', taskIds: [b] });
+    expect((await board()).game).toEqual({ count: 2, taskIds: [a, b], stopped: true });
+  });
+
   it('refuse une session sans tâche valide, ou en famille sans tâche avec un enfant', async () => {
     const [a] = (await board()).tasks.map((t) => t.id);
     const draw = async (body?: unknown) => (await send('POST', '/api/draw', body)).status;

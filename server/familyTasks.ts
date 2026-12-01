@@ -1,6 +1,6 @@
-import { CATS_ICON, type TaskInput } from '../shared/types.ts';
+import { CATS_ICON, type TaskCrew, type TaskInput } from '../shared/types.ts';
 import { canFollow } from '../shared/links.ts';
-import { createTask, getBoard, getMeta, setMeta, transaction, type Db } from './db.ts';
+import { createTask, getBoard, getMeta, setMeta, transaction, updateTask, type Db } from './db.ts';
 
 type FamilyTask = Omit<TaskInput, 'sameAs' | 'done'> & {
   /** Nom français de la tâche à suivre au tirage : elle doit être placée avant dans la liste. */
@@ -33,6 +33,13 @@ export const FAMILY_TASK_BATCHES: FamilyTask[][] = [[
   { nameFr: 'Changer les serviettes', nameEs: 'Cambiar las toallas', icon: '🛁', frequency: 'weekly', crew: 'child_adult' },
 ]];
 
+/** Réglages « Qui peut la faire ? » choisis après l'import, pour des tâches créées avec « Un adulte ». */
+const FAMILY_CREWS: Record<string, TaskCrew> = {
+  'Ranger les jouets': 'child',
+  'Ranger les livres': 'child',
+  'Lancer / étendre une lessive': 'child_adult',
+};
+
 const normalize = (name: string): string => name.trim().normalize('NFC').toLocaleLowerCase('fr');
 
 /**
@@ -55,5 +62,25 @@ export function importFamilyTasks(db: Db): number {
     }
     setMeta(db, 'family_tasks', String(FAMILY_TASK_BATCHES.length));
     return added;
+  });
+}
+
+/**
+ * Applique une seule fois les réglages `FAMILY_CREWS`, après l'import. Seules les tâches encore sur « Un adulte »
+ * changent : un autre réglage déjà choisi est gardé. Renvoie le nombre de tâches modifiées.
+ */
+export function applyFamilyCrews(db: Db): number {
+  if (getMeta(db, 'family_crews')) return 0;
+  return transaction(db, () => {
+    const crews = new Map(Object.entries(FAMILY_CREWS).map(([name, crew]) => [normalize(name), crew]));
+    let changed = 0;
+    for (const task of getBoard(db).tasks) {
+      const crew = crews.get(normalize(task.nameFr));
+      if (!crew || task.crew !== 'adult') continue;
+      updateTask(db, task.id, { crew });
+      changed++;
+    }
+    setMeta(db, 'family_crews', '1');
+    return changed;
   });
 }

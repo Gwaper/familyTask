@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStart, pickTasks } from '../../../shared/session.ts';
+import { canStart, diceRollers, isPlaying, pickTasks } from '../../../shared/session.ts';
 import type { Member, MemberRole, Task } from '../../../shared/types.ts';
 import { chooserGroups, tasksByAdult } from './groups.ts';
 
@@ -45,5 +45,38 @@ describe('canStart et pickTasks', () => {
 
   it('remet à faire une tâche finie qui est choisie de nouveau', () => {
     expect(pickTasks([task(1, { done: true })], [1])[0]).toMatchObject({ picked: true, done: false });
+  });
+});
+
+describe('isPlaying', () => {
+  const kid = (id: number, done: boolean) => task(id, { crew: 'child_adult', picked: true, done });
+  const game = { count: 1, taskIds: [1, 2, 3], stopped: false };
+
+  it('s’arrête quand les tâches avec un enfant de cette partie sont finies', () => {
+    const adult = task(3, { picked: true });
+    const leftover = kid(9, false); // restée d'une partie précédente
+    expect(isPlaying({ tasks: [kid(1, true), kid(2, false), adult, leftover], game })).toBe(true);
+    expect(isPlaying({ tasks: [kid(1, true), kid(2, true), adult, leftover], game })).toBe(false);
+  });
+
+  it('ne compte pas une partie arrêtée, ni une tâche retirée du tableau', () => {
+    expect(isPlaying({ tasks: [kid(1, false)], game: { ...game, stopped: true } })).toBe(false);
+    expect(isPlaying({ tasks: [{ ...kid(1, false), picked: false }], game })).toBe(false);
+  });
+});
+
+describe('diceRollers', () => {
+  const ids = (children: number[], count: number) =>
+    diceRollers([member(1, 'adult'), ...children.map((id) => member(id, 'child'))], count).map((m) => m?.id);
+
+  it('donne un dé à chaque enfant et échange à la partie suivante', () => {
+    expect(ids([2, 3], 0)).toEqual([2, 3]);
+    expect(ids([2, 3], 1)).toEqual([3, 2]);
+    expect(ids([2, 3], 2)).toEqual([2, 3]);
+  });
+
+  it('un enfant seul lance les deux dés ; sans enfant, personne n’est désigné', () => {
+    expect(ids([2], 5)).toEqual([2, 2]);
+    expect(ids([], 0)).toEqual([undefined, undefined]);
   });
 });

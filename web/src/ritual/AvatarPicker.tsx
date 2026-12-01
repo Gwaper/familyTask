@@ -29,7 +29,7 @@ export function AvatarPicker({ task, members, lang, ask, onToggle, onClose }: Pr
             </h2>
           )}
           {ask && canSpeak && (
-            <button className="round-button" onClick={() => say(t.whoDidIt)} aria-label="🔊">🔊</button>
+            <button className="round-button" onClick={() => say(t.whoDidIt, lang)} aria-label="🔊">🔊</button>
           )}
         </div>
         <div className="avatar-grid">

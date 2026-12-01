@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Lang } from '../../shared/types.ts';
 import type { Bilingual } from './i18n.ts';
 
 export interface VoiceLike {
@@ -8,23 +9,26 @@ export interface VoiceLike {
 const normalize = (lang: string) => lang.replace('_', '-').toLowerCase();
 
 /** Voix « xx-XX » de préférence (es-ES, fr-FR), sinon n'importe quelle variante de la langue. */
-const findVoice = <V extends VoiceLike>(voices: V[], lang: 'es' | 'fr'): V | undefined =>
+const findVoice = <V extends VoiceLike>(voices: V[], lang: Lang): V | undefined =>
   voices.find((v) => normalize(v.lang) === `${lang}-${lang}`) ??
   voices.find((v) => normalize(v.lang).startsWith(lang));
 
 /**
- * Choisit quoi lire : l'espagnol avec une voix espagnole, sinon le français
- * (pas de nom espagnol ou pas de voix espagnole). null si aucune voix n'est disponible.
+ * Choisit quoi lire : la langue demandée, sinon l'autre (texte ou voix manquants).
+ * Sans voix française ni espagnole, le français est lu avec la voix par défaut. null si aucune voix n'est disponible.
  */
 export function chooseSpeech<V extends VoiceLike>(
   text: Bilingual,
   voices: V[],
+  lang: Lang,
 ): { text: string; lang: string; voice?: V } | null {
   if (voices.length === 0) return null;
-  const es = text.es ? findVoice(voices, 'es') : undefined;
-  if (es) return { text: text.es, lang: es.lang, voice: es };
-  const fr = findVoice(voices, 'fr');
-  return { text: text.fr, lang: fr?.lang ?? 'fr-FR', voice: fr };
+  const order: Lang[] = lang === 'fr' ? ['fr', 'es'] : ['es', 'fr'];
+  for (const candidate of order) {
+    const voice = text[candidate] ? findVoice(voices, candidate) : undefined;
+    if (voice) return { text: text[candidate], lang: voice.lang, voice };
+  }
+  return { text: text.fr, lang: 'fr-FR' };
 }
 
 // ---------- navigateur ----------
@@ -65,10 +69,11 @@ let current: SpeechSynthesisUtterance | undefined;
 /** Chromium ignore souvent un speak() appelé juste après cancel() : on laisse passer un court délai. */
 const AFTER_CANCEL_MS = 120;
 
-export function say(text: Bilingual): void {
+/** Lit le texte dans cette langue si possible (voir `chooseSpeech`). */
+export function say(text: Bilingual, lang: Lang): void {
   if (!synth) return;
   refreshVoices();
-  const choice = chooseSpeech(text, voices);
+  const choice = chooseSpeech(text, voices, lang);
   if (!choice) return;
 
   const utterance = new SpeechSynthesisUtterance(choice.text);

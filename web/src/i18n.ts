@@ -81,6 +81,14 @@ export const t = {
     es: '¿Eliminar a este miembro? Se quitará de sus tareas.',
   },
   ok: { fr: 'OK', es: 'OK' },
+  tapDie: { fr: 'Touchez le dé !', es: '¡Tocad el dado!' },
+  bravo: { fr: 'Bravo la famille !', es: '¡Bravo, familia!' },
+  bravoStopped: { fr: 'Bravo ! On continuera une autre fois.', es: '¡Bravo! Seguiremos otro día.' },
+  stopHere: { fr: 'On s’arrête là', es: 'Lo dejamos aquí' },
+  confirmStop: {
+    fr: 'On arrête la partie ? Les tâches qui restent sont gardées.',
+    es: '¿Paramos la partida? Las tareas que quedan se guardan.',
+  },
   letsGo: { fr: "C'est parti !", es: '¡Vamos!' },
 } satisfies Record<string, Bilingual>;
 
@@ -92,6 +100,9 @@ export function ordered({ fr, es }: Bilingual, lang: Lang): { main: string; sub:
   const [main, sub] = lang === 'es' && es ? [es, fr] : [fr, es];
   return { main, sub: sub && sub !== main ? sub : '' };
 }
+
+/** Appelle un enfant à lancer son dé. */
+export const yourTurn = (name: string): Bilingual => ({ fr: `${name}, à toi !`, es: `¡${name}, te toca!` });
 
 /** « texte FR / texte ES », ou seulement le français si l'espagnol est vide ou identique. */
 export const both = ({ fr, es }: Bilingual): string => (es && es !== fr ? `${fr} / ${es}` : fr);

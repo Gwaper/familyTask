@@ -1,4 +1,4 @@
-import { CREW_ROLES, type Board, type Mode, type Task } from './types.ts';
+import { CREW_ROLES, type Board, type Member, type Mode, type Task } from './types.ts';
 
 /** Tâche à laquelle un enfant participe. */
 export const withChild = (task: Task): boolean => CREW_ROLES[task.crew].includes('child');
@@ -22,3 +22,13 @@ export const pickTasks = (tasks: Task[], ids: number[]): Task[] =>
     if (ids.includes(task.id)) return { ...task, picked: true, done: false };
     return task.done ? { ...task, picked: false } : task;
   });
+
+/** La partie continue tant qu'une de ses tâches avec un enfant reste à faire (les tâches d'adulte ne comptent pas). */
+export const isPlaying = ({ tasks, game }: Pick<Board, 'tasks' | 'game'>): boolean =>
+  !game.stopped && tasks.some((task) => game.taskIds.includes(task.id) && task.picked && !task.done && withChild(task));
+
+/** Enfants qui lancent le dé de la langue et celui des tâches : ils échangent à chaque partie (un seul lance les deux). */
+export function diceRollers(members: Member[], gameCount: number): [Member | undefined, Member | undefined] {
+  const children = members.filter((m) => m.role === 'child');
+  return [children[gameCount % children.length], children[(gameCount + 1) % children.length]];
+}
