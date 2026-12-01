@@ -5,17 +5,19 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { drawAssignments } from '../../../shared/draw.ts';
-import type { Board, Lang, Task } from '../../../shared/types.ts';
+import { pickTasks } from '../../../shared/session.ts';
+import type { Board, Lang, Mode, Task } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { allDone, assignedMembers, patchTask, toggleId } from '../board.ts';
 import { launchConfetti, playAllDoneSound, playDoneSound } from '../celebrate.ts';
 import { participants } from './dice.ts';
 import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
-import { both, t } from '../i18n.ts';
+import { both, ordered, t } from '../i18n.ts';
 import { say } from '../speech.ts';
+import { TaskChooser } from '../session/TaskChooser.tsx';
 import type { Mutate } from '../useBoard.ts';
 import { AvatarPicker } from './AvatarPicker.tsx';
-import { DieIcon, GearIcon } from '../icons.tsx';
+import { DieIcon, GearIcon, PeopleIcon } from '../icons.tsx';
 import { postItStyle } from './postit.ts';
 import { CardContent, TaskCard } from './TaskCard.tsx';
 import { Column, type ColumnKind } from './Column.tsx';
@@ -42,18 +44,23 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const [celebrated, setCelebrated] = useState<number | null>(null);
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const lastDragEnd = useRef(0);
+  /** Choix des tâches ouvert, pour une partie en famille ou une session parents. */
+  const [choosing, setChoosing] = useState<Mode | null>(null);
+  /** Tâches tirées au sort pendant l'animation. */
+  const [rolledIds, setRolledIds] = useState<number[]>([]);
   const [phase, setPhase] = useState<RollPhase | null>(null);
   /** Langue sortie au premier dé, affichée avant que le tableau ne soit rechargé. */
   const [rolledLang, setRolledLang] = useState<Lang | null>(null);
   /** Attributions affichées pendant l'animation (tirages provisoires, puis le vrai tirage). */
   const [preview, setPreview] = useState<Map<number, number[]> | null>(null);
   const lang = rolledLang ?? board.lang;
+  const onBoard = board.tasks.filter((task) => task.picked);
 
   useEffect(() => {
     if (phase !== 'tasks') return;
-    const timer = setInterval(() => setPreview(drawAssignments(board)), ROLL_TICK_MS);
+    const timer = setInterval(() => setPreview(drawAssignments(board, rolledIds, 'family')), ROLL_TICK_MS);
     return () => clearInterval(timer);
-  }, [phase, board]);
+  }, [phase, board, rolledIds]);
 
   // Léger délai d'appui au doigt pour laisser le défilement fonctionner.
   const sensors = useSensors(
@@ -69,7 +76,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     if (!done) return setCelebrated(null);
 
     setCelebrated(task.id);
-    if (allDone(patchTask(board, task.id, { done }).tasks)) {
+    if (allDone(patchTask(board, task.id, { done }).tasks.filter((other) => other.picked))) {
       playAllDoneSound();
       launchConfetti();
     } else {
@@ -85,12 +92,13 @@ export function Ritual({ board, mutate, setPaused }: Props) {
    * Les deux tirages sont faits par le serveur en un appel ; l'écran les montre l'un après l'autre :
    * le dé de la langue tourne puis s'arrête, puis celui des tâches. Polling suspendu pendant ce temps.
    */
-  function drawTasks() {
+  function drawTasks(ids: number[]) {
     if (phase) return;
+    setRolledIds(ids);
     setPaused(true);
     setPhase('lang');
     void mutate(async () => {
-      const [result] = await Promise.all([api.draw(), wait(ROLL_MS)]);
+      const [result] = await Promise.all([api.draw('family', ids), wait(ROLL_MS)]);
       setRolledLang(result.lang);
       setPhase('langDone');
       await wait(LANDED_MS);
@@ -99,12 +107,22 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       setPreview(new Map(result.assignments));
       setPhase('tasksDone');
       await wait(LANDED_MS);
-    }).finally(() => {
+    }, (b) => ({ ...b, tasks: pickTasks(b.tasks, ids) })).finally(() => {
       setPhase(null);
       setRolledLang(null);
       setPreview(null);
       setPaused(false);
     });
+  }
+
+  function startSession(mode: Mode, ids: number[]) {
+    setChoosing(null);
+    if (mode === 'family') drawTasks(ids);
+    else void mutate(() => api.draw('parents', ids));
+  }
+
+  function removeFromBoard(task: Task) {
+    void mutate(() => api.updateTask(task.id, { picked: false }), (b) => patchTask(b, task.id, { picked: false }));
   }
 
   function toggleMember(task: Task, memberId: number) {
@@ -134,19 +152,31 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   }
 
   const renderColumn = (kind: ColumnKind) => {
-    const tasks = board.tasks.filter((task) => task.done === (kind === 'done'));
+    const tasks = onBoard.filter((task) => task.done === (kind === 'done'));
     return (
       <Column
         kind={kind}
         lang={lang}
         action={kind === 'todo' ? (
-          <button className="draw-button" onClick={drawTasks} disabled={phase !== null} aria-label={both(t.draw)} title={both(t.draw)}>
+          <button className="draw-button" onClick={() => setChoosing('family')} disabled={phase !== null} aria-label={both(t.draw)} title={both(t.draw)}>
             <span className="die"><DieIcon /></span>
           </button>
         ) : (
-          <a className="manage-link" href={MANAGE_PATH} aria-label={both(t.manage)} title={both(t.manage)}>
-            <span className="manage-dot"><GearIcon /></span>
-          </a>
+          <>
+            <button
+              className="manage-link"
+              onClick={() => setChoosing('parents')}
+              disabled={phase !== null}
+              aria-label={both(t.parentsSession)}
+              title={both(t.parentsSession)}
+            >
+              <span className="manage-dot"><PeopleIcon /></span>
+              <span className="manage-caption">{ordered(t.parents, lang).main}</span>
+            </button>
+            <a className="manage-link" href={MANAGE_PATH} aria-label={both(t.manage)} title={both(t.manage)}>
+              <span className="manage-dot"><GearIcon /></span>
+            </a>
+          </>
         )}
       >
         {tasks.map((task) => (
@@ -160,7 +190,14 @@ export function Ritual({ board, mutate, setPaused }: Props) {
             onMove={() => setDone(task, !task.done)}
           />
         ))}
-        {kind === 'todo' && tasks.length === 0 && board.tasks.length > 0 && (
+        {kind === 'todo' && onBoard.length === 0 && (
+          <button className="start-here" onClick={() => setChoosing('family')}>
+            <span className="die"><DieIcon /></span>
+            <span>{ordered(t.startHere, lang).main}</span>
+            <small>{ordered(t.startHere, lang).sub}</small>
+          </button>
+        )}
+        {kind === 'todo' && tasks.length === 0 && onBoard.length > 0 && (
           <div className="all-done" aria-hidden="true">🎉</div>
         )}
       </Column>
@@ -186,7 +223,16 @@ export function Ritual({ board, mutate, setPaused }: Props) {
           )}
         </DragOverlay>
       </DndContext>
-      {phase && <DiceRoll phase={phase} lang={lang} members={participants(board)} />}
+      {phase && <DiceRoll phase={phase} lang={lang} members={participants(board, rolledIds)} />}
+      {choosing && (
+        <TaskChooser
+          board={board}
+          mode={choosing}
+          onStart={(ids) => startSession(choosing, ids)}
+          onRemove={removeFromBoard}
+          onClose={() => setChoosing(null)}
+        />
+      )}
       {picker && pickerTask && (
         <AvatarPicker
           task={pickerTask}

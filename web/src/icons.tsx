@@ -41,6 +41,17 @@ export function PersonIcon() {
   );
 }
 
+export function PeopleIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" {...stroke} strokeWidth="2">
+      <circle cx="8.500" cy="8" r="3" />
+      <circle cx="16.500" cy="9" r="2.500" />
+      <path d="M2.500 19c.8-3.300 3-5 6-5s5.200 1.700 6 5" />
+      <path d="M16 14c2.700 0 4.600 1.400 5.500 4" />
+    </svg>
+  );
+}
+
 const PIPS = [[7, 7], [17, 7], [7, 17], [17, 17]] as const;
 
 /** Face « 5 » d'un dé, points bombés (le point central reprend le bleu de « À faire »). */

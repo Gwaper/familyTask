@@ -3,7 +3,7 @@ import type { Board, Task } from '../../shared/types.ts';
 import { allDone, assignedMembers, moveItem, patchTask, toggleId } from './board.ts';
 
 const task = (id: number, done: boolean, memberIds: number[] = []): Task =>
-  ({ id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew: 'adult', sameAs: null, position: id, memberIds });
+  ({ id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew: 'adult', sameAs: null, picked: true, position: id, memberIds });
 const board: Board = {
   members: [
     { id: 1, name: 'Papa', color: '#000', avatar: '👨', role: 'adult', position: 0 },
@@ -11,6 +11,7 @@ const board: Board = {
   ],
   tasks: [task(1, false, [2, 1]), task(2, true)],
   lang: 'fr',
+  mode: 'family',
 };
 
 describe('board', () => {

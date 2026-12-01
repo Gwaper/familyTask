@@ -44,13 +44,13 @@ describe('API', () => {
     expect((await board()).tasks[0]).toMatchObject({ done: false, memberIds: ids });
   });
 
-  it('tire au sort les tâches « À faire » selon adulte / enfant', async () => {
+  it('tire au sort les tâches choisies selon adulte / enfant', async () => {
     const res = await send('POST', '/api/members', { name: 'Léa', color: '#22c55e', avatar: '👧', role: 'child' });
     const { id: lea } = await res.json();
     const { tasks } = await board();
     await send('PATCH', `/api/tasks/${tasks[0].id}`, { crew: 'child' });
     await send('PATCH', `/api/tasks/${tasks[1].id}`, { done: true });
-    const drawn = await send('POST', '/api/draw');
+    const drawn = await send('POST', '/api/draw', { mode: 'family', taskIds: [tasks[0].id] });
     expect(drawn.status).toBe(200);
     const { lang } = await drawn.json();
     expect(['fr', 'es']).toContain(lang);
@@ -58,6 +58,33 @@ describe('API', () => {
     const after = (await board()).tasks;
     expect(after[0].memberIds).toEqual([lea]);
     expect(after[1].memberIds).toEqual([]);
+    expect(after.map((t) => t.picked)).toEqual([true, false]);
+  });
+
+  it('session parents : un adulte par tâche, langue inchangée, puis retour au mode famille', async () => {
+    const { tasks } = await board();
+    const ids = tasks.map((t) => t.id);
+    await send('PATCH', `/api/tasks/${ids[0]}`, { crew: 'child' });
+    for (let i = 0; i < 10; i++) {
+      expect((await send('POST', '/api/draw', { mode: 'parents', taskIds: ids })).status).toBe(200);
+      const after = await board();
+      expect([after.mode, after.lang]).toEqual(['parents', 'fr']);
+      expect(after.tasks.map((t) => t.memberIds.length)).toEqual([1, 1]);
+      expect(after.tasks[0].crew).toBe('child');
+    }
+    expect((await send('PUT', '/api/mode', { mode: 'family' })).status).toBe(200);
+    expect((await board()).mode).toBe('family');
+    expect((await send('PUT', '/api/mode', { mode: 'enfants' })).status).toBe(400);
+  });
+
+  it('refuse une session sans tâche valide, ou en famille sans tâche avec un enfant', async () => {
+    const [a] = (await board()).tasks.map((t) => t.id);
+    const draw = async (body?: unknown) => (await send('POST', '/api/draw', body)).status;
+    expect(await draw()).toBe(400);
+    expect(await draw({ mode: 'parents', taskIds: [] })).toBe(400);
+    expect(await draw({ mode: 'parents', taskIds: [a, 999] })).toBe(400);
+    expect(await draw({ mode: 'family', taskIds: [a] })).toBe(400); // tâche d'adulte seul
+    expect((await board()).tasks.some((t) => t.picked)).toBe(false);
   });
 
   it('enregistre la fréquence et le lien entre deux tâches, et refuse les valeurs invalides', async () => {

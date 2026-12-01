@@ -1,5 +1,6 @@
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
-import type { Board, Frequency, Member, MemberInput, MemberFields, MemberRole, Task, TaskCrew, TaskFields, TaskInput } from '../shared/types.ts';
+import { drawAssignments } from '../shared/draw.ts';
+import type { Board, Frequency, Lang, Member, MemberInput, MemberFields, MemberRole, Mode, Task, TaskCrew, TaskFields, TaskInput } from '../shared/types.ts';
 
 export type Db = DatabaseSync;
 type Row = Record<string, SQLOutputValue>;
@@ -23,6 +24,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   frequency TEXT NOT NULL DEFAULT 'once',
   crew TEXT NOT NULL DEFAULT 'adult',
   same_as INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+  picked INTEGER NOT NULL DEFAULT 0,
   position INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS task_members (
@@ -43,6 +45,7 @@ export function openDb(file: string): Db {
   addColumnIfMissing(db, 'members', 'role', "TEXT NOT NULL DEFAULT 'adult'");
   addColumnIfMissing(db, 'tasks', 'crew', "TEXT NOT NULL DEFAULT 'adult'");
   addColumnIfMissing(db, 'tasks', 'same_as', 'INTEGER REFERENCES tasks(id) ON DELETE SET NULL');
+  addColumnIfMissing(db, 'tasks', 'picked', 'INTEGER NOT NULL DEFAULT 0');
   // Anciennes bases : « recurring » (0/1) devient « frequency » ; l'ancienne colonne reste, inutilisée.
   if (addColumnIfMissing(db, 'tasks', 'frequency', "TEXT NOT NULL DEFAULT 'once'")) {
     db.exec("UPDATE tasks SET frequency = 'daily' WHERE recurring = 1");
@@ -117,6 +120,7 @@ const toTask = (r: Row, memberIds: number[]): Task => ({
   frequency: String(r.frequency) as Frequency,
   crew: String(r.crew) as TaskCrew,
   sameAs: r.same_as === null ? null : Number(r.same_as),
+  picked: r.picked === 1,
   position: Number(r.position),
   memberIds,
 });
@@ -130,7 +134,12 @@ export function getBoard(db: Db): Board {
   const tasks = db.prepare('SELECT * FROM tasks ORDER BY position, id').all().map((r) =>
     toTask(r, links.filter((l) => l.task_id === r.id).map((l) => Number(l.member_id))),
   );
-  return { members, tasks, lang: getMeta(db, 'lang') === 'es' ? 'es' : 'fr' };
+  return {
+    members,
+    tasks,
+    lang: getMeta(db, 'lang') === 'es' ? 'es' : 'fr',
+    mode: getMeta(db, 'mode') === 'parents' ? 'parents' : 'family',
+  };
 }
 
 // ---------- écriture ----------
@@ -144,10 +153,10 @@ const flag = (value: boolean | undefined): number => (value ? 1 : 0);
 
 export function createTask(db: Db, input: TaskInput): number {
   const result = db.prepare(
-    'INSERT INTO tasks (name_fr, name_es, icon, done, frequency, crew, same_as, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO tasks (name_fr, name_es, icon, done, frequency, crew, same_as, picked, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     input.nameFr, input.nameEs ?? '', input.icon, flag(input.done), input.frequency ?? 'once', input.crew ?? 'adult',
-    input.sameAs ?? null, nextPosition(db, 'tasks'),
+    input.sameAs ?? null, flag(input.picked), nextPosition(db, 'tasks'),
   );
   return Number(result.lastInsertRowid);
 }
@@ -157,8 +166,11 @@ export function updateTask(db: Db, id: number, patch: Partial<TaskFields>): bool
   const current = getBoard(db).tasks.find((t) => t.id === id);
   if (!current) return false;
   const next = { ...current, ...patch };
-  db.prepare('UPDATE tasks SET name_fr = ?, name_es = ?, icon = ?, done = ?, frequency = ?, crew = ?, same_as = ? WHERE id = ?')
-    .run(next.nameFr, next.nameEs, next.icon, flag(next.done), next.frequency, next.crew, next.sameAs, id);
+  db.prepare(
+    'UPDATE tasks SET name_fr = ?, name_es = ?, icon = ?, done = ?, frequency = ?, crew = ?, same_as = ?, picked = ? WHERE id = ?',
+  ).run(
+    next.nameFr, next.nameEs, next.icon, flag(next.done), next.frequency, next.crew, next.sameAs, flag(next.picked), id,
+  );
   return true;
 }
 
@@ -189,9 +201,21 @@ export function setTaskMembers(db: Db, taskId: number, memberIds: number[]): boo
   return true;
 }
 
-/** Applique un tirage au sort (id de tâche → membres) en une seule transaction. */
-export function applyDraw(db: Db, assignments: Map<number, number[]>): void {
-  transaction(db, () => assignments.forEach((memberIds, taskId) => replaceTaskMembers(db, taskId, memberIds)));
+/**
+ * Démarre une session : pose les tâches choisies sur le tableau (même règle que `pickTasks`) et les tire au sort,
+ * en une seule transaction. `lang` : langue tirée en famille ; undefined entre parents (langue inchangée).
+ */
+export function startSession(db: Db, mode: Mode, ids: number[], lang?: Lang): Map<number, number[]> {
+  return transaction(db, () => {
+    db.prepare('UPDATE tasks SET picked = 0 WHERE done = 1').run();
+    const pick = db.prepare('UPDATE tasks SET picked = 1, done = 0 WHERE id = ?');
+    for (const id of ids) pick.run(id);
+    setMeta(db, 'mode', mode);
+    if (lang) setMeta(db, 'lang', lang);
+    const assignments = drawAssignments(getBoard(db), ids, mode);
+    assignments.forEach((memberIds, taskId) => replaceTaskMembers(db, taskId, memberIds));
+    return assignments;
+  });
 }
 
 function replaceTaskMembers(db: Db, taskId: number, memberIds: number[]): void {
@@ -208,7 +232,10 @@ export function reorder(db: Db, table: OrderedTable, ids: number[]): void {
   transaction(db, () => ids.forEach((id, index) => update.run(index, id)));
 }
 
-/** Remet les tâches de cette fréquence à « À faire », sans toucher aux attributions ni aux autres tâches. */
+/**
+ * Les tâches finies de cette fréquence sont de nouveau à faire : elles quittent le tableau et redeviennent
+ * disponibles dans le choix. Celles encore à faire, les attributions et les autres tâches ne changent pas.
+ */
 export function resetTasks(db: Db, frequency: Exclude<Frequency, 'once'>): void {
-  db.prepare('UPDATE tasks SET done = 0 WHERE frequency = ?').run(frequency);
+  db.prepare('UPDATE tasks SET done = 0, picked = 0 WHERE done = 1 AND frequency = ?').run(frequency);
 }

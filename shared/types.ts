@@ -5,6 +5,10 @@ export type Picture = string;
 export const LANGS = ['fr', 'es'] as const;
 export type Lang = (typeof LANGS)[number];
 
+/** Partie en famille (dés, sons, confettis), ou simple tirage entre adultes. */
+export const MODES = ['family', 'parents'] as const;
+export type Mode = (typeof MODES)[number];
+
 export const MEMBER_ROLES = ['adult', 'child'] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 
@@ -43,6 +47,8 @@ export interface Task {
   crew: TaskCrew;
   /** Id de la tâche dont on reprend les personnes au tirage (« même personne que »), ou null. */
   sameAs: number | null;
+  /** Posée sur le tableau (choisie pour une session) ; les autres tâches n'apparaissent que dans le choix. */
+  picked: boolean;
   position: number;
   memberIds: number[];
 }
@@ -52,11 +58,12 @@ export interface Board {
   tasks: Task[];
   /** Tirée au sort par le premier dé ; 'fr' tant qu'aucun tirage n'a eu lieu. */
   lang: Lang;
+  mode: Mode;
 }
 
 export type MemberFields = Pick<Member, 'name' | 'color' | 'avatar' | 'role'>;
 export type MemberInput = Pick<Member, 'name' | 'color' | 'avatar'> & Partial<MemberFields>;
-export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'frequency' | 'done' | 'crew' | 'sameAs'>;
+export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'frequency' | 'done' | 'crew' | 'sameAs' | 'picked'>;
 export type TaskInput = Pick<Task, 'nameFr' | 'icon'> & Partial<TaskFields>;
 
 export const PHOTO_PREFIX = 'photo:';

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createTask, deleteRow, getBoard, openDb, setTaskMembers, updateTask, type Db } from './db.ts';
-import { FAMILY_TASKS, importFamilyTasks } from './familyTasks.ts';
+import { createTask, deleteRow, getBoard, getMeta, openDb, setMeta, setTaskMembers, updateTask, type Db } from './db.ts';
+import { FAMILY_TASK_BATCHES, importFamilyTasks } from './familyTasks.ts';
 
 describe('importFamilyTasks', () => {
   let db: Db;
@@ -10,11 +10,11 @@ describe('importFamilyTasks', () => {
     db = openDb(':memory:');
   });
 
-  it('ajoute les 12 tâches à un tableau vide, avec les courses liées au menu', () => {
+  it('ajoute les 13 tâches à un tableau vide, avec les courses liées au menu', () => {
     for (const { id } of getBoard(db).tasks) deleteRow(db, 'tasks', id);
-    expect(importFamilyTasks(db)).toBe(12);
+    expect(importFamilyTasks(db)).toBe(13);
     const { tasks } = getBoard(db);
-    expect(tasks.map((t) => t.nameFr)).toEqual(FAMILY_TASKS.map((t) => t.nameFr));
+    expect(tasks.map((t) => t.nameFr)).toEqual(FAMILY_TASK_BATCHES.flat().map((t) => t.nameFr));
     expect(tasks.every((t) => !t.done && t.nameEs !== '' && t.memberIds.length === 0)).toBe(true);
     expect(tasks.filter((t) => t.sameAs !== null).map((t) => t.nameFr)).toEqual(['Faire les courses']);
     expect(find('Faire les courses')?.sameAs).toBe(find('Choisir le menu')?.id);
@@ -25,7 +25,7 @@ describe('importFamilyTasks', () => {
     updateTask(db, menu, { done: true });
     setTaskMembers(db, menu, [getBoard(db).members[0].id]);
     const before = getBoard(db).tasks;
-    expect(importFamilyTasks(db)).toBe(10); // « Ranger les jouets » et le menu existent déjà
+    expect(importFamilyTasks(db)).toBe(11); // « Ranger les jouets » et le menu existent déjà
     expect(getBoard(db).tasks.slice(0, before.length)).toEqual(before);
     expect(find('Faire les courses')?.sameAs).toBe(menu);
   });
@@ -34,6 +34,14 @@ describe('importFamilyTasks', () => {
     createTask(db, { nameFr: 'Choisir le menu', icon: '📝', sameAs: getBoard(db).tasks[0].id });
     importFamilyTasks(db);
     expect(find('Faire les courses')?.sameAs).toBeNull();
+  });
+
+  it('n’ajoute que les nouveaux lots à une base qui a déjà importé le premier', () => {
+    setMeta(db, 'family_tasks', '1');
+    expect(importFamilyTasks(db)).toBe(1);
+    expect(find('Changer les serviettes')).toMatchObject({ frequency: 'weekly', crew: 'child_adult' });
+    expect(find('Choisir le menu')).toBeUndefined();
+    expect(getMeta(db, 'family_tasks')).toBe('2');
   });
 
   it('ne s’exécute qu’une fois : une tâche supprimée ne revient pas', () => {

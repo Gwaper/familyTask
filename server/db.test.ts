@@ -3,8 +3,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { pickTasks } from '../shared/session.ts';
 import {
-  applyDraw, createMember, createTask, deleteRow, getBoard, openDb, reorder, setTaskMembers, updateMember, updateTask, type Db,
+  createMember, createTask, deleteRow, getBoard, openDb, reorder, setTaskMembers, startSession, updateMember, updateTask, type Db,
 } from './db.ts';
 
 let db: Db;
@@ -86,12 +87,24 @@ describe('attributions', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM task_members').get()?.n).toBe(0);
   });
 
-  it('applique un tirage au sort en remplaçant les attributions', () => {
+  it('démarre une session : choisies tirées au sort, finies retirées, restantes inchangées', () => {
     const [papa, maman] = getBoard(db).members.map((m) => m.id);
-    const [jouets, livres] = getBoard(db).tasks.map((t) => t.id);
-    setTaskMembers(db, jouets, [papa]);
-    applyDraw(db, new Map([[jouets, [maman]], [livres, [papa]]]));
-    expect(getBoard(db).tasks.map((t) => t.memberIds)).toEqual([[maman], [papa]]);
+    const [chosen, finished] = getBoard(db).tasks.map((t) => t.id);
+    const left = createTask(db, { nameFr: 'Faire les courses', icon: '🛒', picked: true });
+    updateTask(db, chosen, { done: true });
+    updateTask(db, finished, { done: true, picked: true });
+    setTaskMembers(db, chosen, [papa, maman]);
+    setTaskMembers(db, left, [papa, maman]);
+    const expected = pickTasks(getBoard(db).tasks, [chosen]).map((t) => [t.id, t.picked, t.done]);
+
+    const assignments = startSession(db, 'parents', [chosen]);
+    expect([...assignments.keys()]).toEqual([chosen]);
+    // Le serveur et la mise à jour optimiste de l'écran appliquent la même règle.
+    expect(getBoard(db).tasks.map((t) => [t.id, t.picked, t.done])).toEqual(expected);
+    expect(expected).toEqual([[chosen, true, false], [finished, false, true], [left, true, false]]);
+    expect(task(chosen)?.memberIds).toEqual(assignments.get(chosen));
+    expect(task(left)?.memberIds).toEqual([papa, maman]);
+    expect(getBoard(db)).toMatchObject({ mode: 'parents', lang: 'fr' });
   });
 });
 

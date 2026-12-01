@@ -1,4 +1,4 @@
-import { FREQUENCIES, MEMBER_ROLES, TASK_CREWS, type MemberFields, type TaskFields } from '../shared/types.ts';
+import { FREQUENCIES, MEMBER_ROLES, MODES, TASK_CREWS, type Mode, type MemberFields, type TaskFields } from '../shared/types.ts';
 
 type FieldKind = 'string' | 'boolean' | 'id';
 type Spec<T> = { [K in keyof T]: FieldKind };
@@ -28,7 +28,7 @@ function readFields<T>(body: unknown, spec: Spec<T>): Partial<T> | null {
 
 const TASK_SPEC: Spec<TaskFields> = {
   nameFr: 'string', nameEs: 'string', icon: 'string', frequency: 'string', done: 'boolean', crew: 'string',
-  sameAs: 'id',
+  sameAs: 'id', picked: 'boolean',
 };
 const MEMBER_SPEC: Spec<MemberFields> = { name: 'string', color: 'string', avatar: 'string', role: 'string' };
 
@@ -55,6 +55,10 @@ export function readIds(body: unknown, key: string): number[] | null {
   const ids = body[key];
   return Array.isArray(ids) && ids.every(Number.isInteger) ? (ids as number[]) : null;
 }
+
+/** Lit `{ mode }`, ou null. */
+export const readMode = (body: unknown): Mode | null =>
+  oneOf(readFields<{ mode: Mode }>(body, { mode: 'string' }), 'mode', MODES)?.mode ?? null;
 
 /** Lit `{ code }` (connexion par code famille), ou null. */
 export const readCode = (body: unknown): string | null => readFields<{ code: string }>(body, { code: 'string' })?.code ?? null;

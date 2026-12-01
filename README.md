@@ -4,12 +4,14 @@ Tableau de tâches familial à 2 colonnes, « À faire / Por hacer » et « Fini
 sur un écran partagé, et les enfants qui ne lisent pas peuvent l'utiliser : pictogrammes, avatars et lecture à voix haute en espagnol.
 
 - **Vue rituel** (par défaut) :
+  - le dé 🎲 ouvre le choix des tâches, puis les dés répartissent celles choisies ;
   - un tap sur une carte choisit qui a fait la tâche ;
   - la carte se fait glisser vers « Fini ! », ou on appuie sur la grosse flèche ;
   - 🔊 lit le nom de la tâche en espagnol.
+- **Session parents** (bouton « Parents ») : tirage immédiat entre adultes pour tous les types de tâches, sans effets de jeu.
 - **Vue gestion** (bouton ⚙️, ou `https://ADRESSE/gestion`) : tâches, membres, envoi de photos et remise à zéro manuelle.
-- **Remise à zéro** : chaque jour à 03:00, les tâches quotidiennes reviennent dans « À faire » avec les mêmes personnes attribuées ;
-  celles « une fois par semaine » reviennent le dimanche à 03:00.
+- **Remise à zéro** : chaque jour à 03:00, les tâches quotidiennes finies quittent le tableau et sont de nouveau proposées dans le choix ;
+  celles « une fois par semaine », le dimanche à 03:00. Les tâches encore à faire restent sur le tableau.
 
 Configuration (variables d'environnement) :
 

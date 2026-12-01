@@ -110,6 +110,14 @@ describe('tâches hebdomadaires', () => {
     expect(isDone()).toBe(true);
   });
 
+  it('quittent le tableau si elles étaient finies, y restent sinon', () => {
+    const pending = createTask(db, { nameFr: 'Changer les draps', icon: '🛏️', frequency: 'weekly', picked: true });
+    updateTask(db, weekly, { picked: true });
+    applyDueReset(db, at('2026-11-29T02:00:00Z'), config);
+    const picked = (id: number) => getBoard(db).tasks.find((t) => t.id === id)?.picked;
+    expect([picked(weekly), picked(pending)]).toEqual([false, true]);
+  });
+
   it('rattrape un dimanche manqué', () => {
     applyDueReset(db, at('2026-12-01T10:00:00Z'), config); // mardi, éteint depuis vendredi
     expect(isDone()).toBe(false);
