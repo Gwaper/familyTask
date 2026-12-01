@@ -1,5 +1,9 @@
-/** Emoji, ou `photo:<fichier>` pour une photo de /data/kanban/photos. */
+/** Emoji, `icon:cats` (icône dessinée), ou `photo:<fichier>` pour une photo de /data/kanban/photos. */
 export type Picture = string;
+
+/** Langue prioritaire de la partie : titres principaux dans cette langue, l'autre en secondaire. */
+export const LANGS = ['fr', 'es'] as const;
+export type Lang = (typeof LANGS)[number];
 
 export const MEMBER_ROLES = ['adult', 'child'] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
@@ -7,6 +11,10 @@ export type MemberRole = (typeof MEMBER_ROLES)[number];
 /** Qui fait la tâche : un adulte, un enfant accompagné d'un adulte, ou un enfant seul. */
 export const TASK_CREWS = ['adult', 'child_adult', 'child'] as const;
 export type TaskCrew = (typeof TASK_CREWS)[number];
+
+/** De temps en temps (pas de remise à zéro), tous les jours, ou une fois par semaine (le dimanche). */
+export const FREQUENCIES = ['once', 'daily', 'weekly'] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
 
 /** Rôles à tirer au sort pour chaque type de tâche (une personne par rôle). */
 export const CREW_ROLES: Record<TaskCrew, MemberRole[]> = {
@@ -31,8 +39,10 @@ export interface Task {
   nameEs: string;
   icon: Picture;
   done: boolean;
-  recurring: boolean;
+  frequency: Frequency;
   crew: TaskCrew;
+  /** Id de la tâche dont on reprend les personnes au tirage (« même personne que »), ou null. */
+  sameAs: number | null;
   position: number;
   memberIds: number[];
 }
@@ -40,11 +50,15 @@ export interface Task {
 export interface Board {
   members: Member[];
   tasks: Task[];
+  /** Tirée au sort par le premier dé ; 'fr' tant qu'aucun tirage n'a eu lieu. */
+  lang: Lang;
 }
 
 export type MemberFields = Pick<Member, 'name' | 'color' | 'avatar' | 'role'>;
 export type MemberInput = Pick<Member, 'name' | 'color' | 'avatar'> & Partial<MemberFields>;
-export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'recurring' | 'done' | 'crew'>;
+export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'frequency' | 'done' | 'crew' | 'sameAs'>;
 export type TaskInput = Pick<Task, 'nameFr' | 'icon'> & Partial<TaskFields>;
 
 export const PHOTO_PREFIX = 'photo:';
+/** Icône dessinée des deux chats, un blanc et un marron. */
+export const CATS_ICON = 'icon:cats';

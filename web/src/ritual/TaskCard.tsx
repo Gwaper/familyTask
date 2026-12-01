@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import type { Member, Task } from '../../../shared/types.ts';
-import { both, t } from '../i18n.ts';
+import type { Lang, Member, Task } from '../../../shared/types.ts';
+import { both, ordered, t } from '../i18n.ts';
 import { Avatar, PictureView } from '../Picture.tsx';
 import { say, useCanSpeak } from '../speech.ts';
 import { ArrowIcon, CheckIcon, PersonIcon, SpeakIcon } from '../icons.tsx';
@@ -10,13 +10,14 @@ import { postItStyle } from './postit.ts';
 interface Props {
   task: Task;
   members: Member[];
+  lang: Lang;
   celebrate: boolean;
   onOpen: () => void;
   onMove: () => void;
 }
 
 /** Contenu visuel d'une carte : partagé entre la carte et sa copie pendant le glisser. */
-export function CardContent({ task, members, onOpen, onMove }: Omit<Props, 'celebrate'>) {
+export function CardContent({ task, members, lang, onOpen, onMove }: Omit<Props, 'celebrate'>) {
   const canSpeak = useCanSpeak();
   // Les boutons de la carte ne doivent pas ouvrir la bulle d'avatars.
   const handle = (action: () => void) => (event: MouseEvent) => {
@@ -24,6 +25,7 @@ export function CardContent({ task, members, onOpen, onMove }: Omit<Props, 'cele
     action();
   };
   const moveLabel = both(task.done ? t.todo : t.done);
+  const name = ordered({ fr: task.nameFr, es: task.nameEs }, lang);
 
   return (
     <div className="card-main" onClick={onOpen}>
@@ -35,8 +37,8 @@ export function CardContent({ task, members, onOpen, onMove }: Omit<Props, 'cele
       {task.done && <span className="card-check" aria-hidden="true"><CheckIcon /></span>}
       <div className="card-body">
         <span className="card-icon"><PictureView value={task.icon} size={72} /></span>
-        <div className="name-fr">{task.nameFr}</div>
-        {task.nameEs && <div className="name-es">{task.nameEs}</div>}
+        <div className="name-main">{name.main}</div>
+        {name.sub && <div className="name-sub">{name.sub}</div>}
       </div>
       <div className="card-foot">
         <div className="card-avatars">

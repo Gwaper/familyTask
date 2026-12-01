@@ -1,8 +1,13 @@
+import type { Lang } from '../../shared/types.ts';
+
 /** Tous les textes de l'interface, en français et en espagnol. */
 export interface Bilingual {
   fr: string;
   es: string;
 }
+
+/** Nom de chaque langue, écrit dans cette langue (sous le dé de la langue). */
+export const LANG_NAMES: Record<Lang, string> = { fr: 'Français', es: 'Español' };
 
 export const t = {
   appName: { fr: 'Tâches de la famille', es: 'Tareas de la familia' },
@@ -30,7 +35,12 @@ export const t = {
   familyCode: { fr: 'Code de la famille', es: 'Código de la familia' },
   enter: { fr: 'Entrer', es: 'Entrar' },
   wrongCode: { fr: 'Ce n’est pas le bon code, réessayez.', es: 'No es el código correcto, inténtelo de nuevo.' },
-  recurring: { fr: 'Tous les jours', es: 'Todos los días' },
+  frequency: { fr: 'Quand ?', es: '¿Cuándo?' },
+  daily: { fr: 'Tous les jours', es: 'Todos los días' },
+  weekly: { fr: 'Une fois par semaine', es: 'Una vez por semana' },
+  once: { fr: 'De temps en temps', es: 'De vez en cuando' },
+  sameAs: { fr: 'Même personne que', es: 'La misma persona que' },
+  noLink: { fr: 'Aucune tâche', es: 'Ninguna tarea' },
   role: { fr: 'Adulte ou enfant', es: 'Adulto o niño' },
   adult: { fr: 'Adulte', es: 'Adulto' },
   child: { fr: 'Enfant', es: 'Niño' },
@@ -51,7 +61,17 @@ export const t = {
     es: '¿Eliminar a este miembro? Se quitará de sus tareas.',
   },
   ok: { fr: 'OK', es: 'OK' },
+  letsGo: { fr: "C'est parti !", es: '¡Vamos!' },
 } satisfies Record<string, Bilingual>;
+
+/**
+ * Titre principal dans la langue prioritaire de la partie, l'autre langue en secondaire
+ * (secondaire vide s'il manque ou est identique ; sans espagnol, le français reste principal).
+ */
+export function ordered({ fr, es }: Bilingual, lang: Lang): { main: string; sub: string } {
+  const [main, sub] = lang === 'es' && es ? [es, fr] : [fr, es];
+  return { main, sub: sub && sub !== main ? sub : '' };
+}
 
 /** « texte FR / texte ES », ou seulement le français si l'espagnol est vide ou identique. */
 export const both = ({ fr, es }: Bilingual): string => (es && es !== fr ? `${fr} / ${es}` : fr);

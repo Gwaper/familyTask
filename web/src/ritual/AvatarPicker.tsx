@@ -1,11 +1,12 @@
-import type { Member, Task } from '../../../shared/types.ts';
-import { both, t } from '../i18n.ts';
+import type { Lang, Member, Task } from '../../../shared/types.ts';
+import { ordered, t } from '../i18n.ts';
 import { Avatar, PictureView } from '../Picture.tsx';
 import { say, useCanSpeak } from '../speech.ts';
 
 interface Props {
   task: Task;
   members: Member[];
+  lang: Lang;
   /** Pose la question « Qui l'a fait ? » (carte arrivée dans « Fini ! » sans personne). */
   ask: boolean;
   onToggle: (memberId: number) => void;
@@ -13,14 +14,20 @@ interface Props {
 }
 
 /** Bulle de gros avatars : un tap ajoute ou retire la personne. */
-export function AvatarPicker({ task, members, ask, onToggle, onClose }: Props) {
+export function AvatarPicker({ task, members, lang, ask, onToggle, onClose }: Props) {
   const canSpeak = useCanSpeak();
+  const question = ordered(t.whoDidIt, lang);
   return (
     <div className="overlay" onClick={onClose}>
       <div className="bubble" onClick={(e) => e.stopPropagation()}>
         <div className="bubble-head">
           <PictureView value={task.icon} size={80} />
-          {ask && <h2>{both(t.whoDidIt)}</h2>}
+          {ask && (
+            <h2>
+              {question.main}
+              {question.sub && <span className="bubble-sub">{question.sub}</span>}
+            </h2>
+          )}
           {ask && canSpeak && (
             <button className="round-button" onClick={() => say(t.whoDidIt)} aria-label="🔊">🔊</button>
           )}

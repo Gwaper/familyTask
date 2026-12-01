@@ -8,7 +8,8 @@ sur un écran partagé, et les enfants qui ne lisent pas peuvent l'utiliser : pi
   - la carte se fait glisser vers « Fini ! », ou on appuie sur la grosse flèche ;
   - 🔊 lit le nom de la tâche en espagnol.
 - **Vue gestion** (bouton ⚙️, ou `https://ADRESSE/gestion`) : tâches, membres, envoi de photos et remise à zéro manuelle.
-- **Remise à zéro** : chaque jour à 03:00, les tâches récurrentes reviennent dans « À faire » avec les mêmes personnes attribuées.
+- **Remise à zéro** : chaque jour à 03:00, les tâches quotidiennes reviennent dans « À faire » avec les mêmes personnes attribuées ;
+  celles « une fois par semaine » reviennent le dimanche à 03:00.
 
 Configuration (variables d'environnement) :
 

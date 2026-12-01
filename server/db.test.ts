@@ -18,9 +18,9 @@ describe('seed', () => {
   it('crée 2 parents et 2 tâches récurrentes sans attribution', () => {
     const { members, tasks } = getBoard(db);
     expect(members.map((m) => m.name)).toEqual(['Papa', 'Maman']);
-    expect(tasks.map((t) => [t.nameFr, t.nameEs, t.recurring, t.done, t.memberIds])).toEqual([
-      ['Ranger les jouets', 'Recoger los juguetes', true, false, []],
-      ['Ranger les livres', 'Recoger los libros', true, false, []],
+    expect(tasks.map((t) => [t.nameFr, t.nameEs, t.frequency, t.done, t.memberIds])).toEqual([
+      ['Ranger les jouets', 'Recoger los juguetes', 'daily', false, []],
+      ['Ranger les livres', 'Recoger los libros', 'daily', false, []],
     ]);
   });
 });
@@ -36,7 +36,7 @@ describe('tâches', () => {
 
   it('accepte une tâche sans nom espagnol', () => {
     const id = createTask(db, { nameFr: 'Arroser les plantes', icon: '🌱' });
-    expect(task(id)).toMatchObject({ nameFr: 'Arroser les plantes', nameEs: '', recurring: false });
+    expect(task(id)).toMatchObject({ nameFr: 'Arroser les plantes', nameEs: '', frequency: 'once', sameAs: null });
   });
 
   it('renvoie false pour une tâche inconnue', () => {
@@ -107,6 +107,14 @@ describe('adulte / enfant', () => {
     expect(getBoard(db).members.find((m) => m.id === lea)?.role).toBe('adult');
   });
 
+  it('supprimer une tâche suivie retire seulement le lien', () => {
+    const menu = createTask(db, { nameFr: 'Choisir le menu', icon: '📝' });
+    const courses = createTask(db, { nameFr: 'Faire les courses', icon: '🛒', sameAs: menu });
+    expect(task(courses)?.sameAs).toBe(menu);
+    deleteRow(db, 'tasks', menu);
+    expect(task(courses)?.sameAs).toBeNull();
+  });
+
   it('ajoute les colonnes à une base existante', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'kanban-')), 'old.db');
     const old = new DatabaseSync(file);
@@ -115,12 +123,18 @@ describe('adulte / enfant', () => {
       CREATE TABLE tasks (id INTEGER PRIMARY KEY, name_fr TEXT NOT NULL, name_es TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL,
         done INTEGER NOT NULL DEFAULT 0, recurring INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL);
       INSERT INTO members (name, color, avatar, position) VALUES ('Papa', '#000', '👨', 0);
-      INSERT INTO tasks (name_fr, icon, position) VALUES ('Ranger', '🧸', 0);
+      INSERT INTO tasks (name_fr, icon, recurring, position) VALUES ('Ranger', '🧸', 1, 0), ('Garage', '🧰', 0, 1);
     `);
     old.close();
     const migrated = openDb(file);
     const { members, tasks } = getBoard(migrated);
-    expect([members[0].role, tasks[0].crew]).toEqual(['adult', 'adult']);
+    expect([members[0].role, tasks[0].crew, tasks[0].sameAs]).toEqual(['adult', 'adult', null]);
+    expect(tasks.slice(0, 2).map((t) => t.frequency)).toEqual(['daily', 'once']);
+    updateTask(migrated, tasks[0].id, { frequency: 'weekly' });
     migrated.close();
+    // La conversion n'est faite qu'une fois : un redémarrage garde la nouvelle fréquence.
+    const reopened = openDb(file);
+    expect(getBoard(reopened).tasks[0].frequency).toBe('weekly');
+    reopened.close();
   });
 });

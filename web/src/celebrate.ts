@@ -30,12 +30,20 @@ const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
 export const playDoneSound = () => playNotes([C5, E5, G5], 0.09);
 /** Petit « tic » pendant le tirage au sort. */
 export const playTickSound = () => playNotes([C6], 0);
+/** Un dé s'arrête : deux notes qui montent. */
+export const playLandSound = () => playNotes([G5, C6], 0.08);
 export const playAllDoneSound = () => playNotes([C5, E5, G5, C6, G5, C6], 0.13);
 
 const CONFETTI_COLORS = ['#ffcf33', '#4f7cff', '#22a55a', '#ff8a3d', '#b061ff', '#2ec4d6'];
 const CONFETTI_MS = 4000;
+const BURST_MS = 1400;
 
-export function launchConfetti(): void {
+interface Piece {
+  x: number; y: number; vx: number; vy: number; size: number; angle: number; spin: number; color: string;
+}
+
+/** Anime des confettis sur un canvas plein écran ; `gravity` les fait retomber (gerbe). */
+function animate(pieces: Piece[], durationMs: number, gravity: number): void {
   const canvas = document.createElement('canvas');
   canvas.className = 'confetti';
   canvas.width = window.innerWidth;
@@ -44,21 +52,11 @@ export function launchConfetti(): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas.remove();
 
-  const pieces = Array.from({ length: 180 }, (_, i) => ({
-    x: Math.random() * canvas.width,
-    y: -20 - Math.random() * canvas.height * 0.5,
-    vx: (Math.random() - 0.5) * 4,
-    vy: 2 + Math.random() * 4,
-    size: 8 + Math.random() * 10,
-    angle: Math.random() * Math.PI,
-    spin: (Math.random() - 0.5) * 0.3,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  }));
-
   const startedAt = performance.now();
   const frame = (now: number) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const p of pieces) {
+      p.vy += gravity;
       p.x += p.vx;
       p.y += p.vy;
       p.angle += p.spin;
@@ -69,8 +67,34 @@ export function launchConfetti(): void {
       ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
       ctx.restore();
     }
-    if (now - startedAt < CONFETTI_MS) requestAnimationFrame(frame);
+    if (now - startedAt < durationMs) requestAnimationFrame(frame);
     else canvas.remove();
   };
   requestAnimationFrame(frame);
+}
+
+const piece = (i: number, x: number, y: number, vx: number, vy: number): Piece => ({
+  x, y, vx, vy,
+  size: 8 + Math.random() * 10,
+  angle: Math.random() * Math.PI,
+  spin: (Math.random() - 0.5) * 0.3,
+  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+});
+
+/** Pluie de confettis sur tout l'écran (toutes les tâches finies). */
+export function launchConfetti(): void {
+  const pieces = Array.from({ length: 180 }, (_, i) =>
+    piece(i, Math.random() * window.innerWidth, -20 - Math.random() * window.innerHeight * 0.5,
+      (Math.random() - 0.5) * 4, 2 + Math.random() * 4));
+  animate(pieces, CONFETTI_MS, 0);
+}
+
+/** Gerbe de confettis qui jaillit d'un point (un dé qui s'arrête). */
+export function burstConfetti(x: number, y: number): void {
+  const pieces = Array.from({ length: 70 }, (_, i) => {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 5 + Math.random() * 7;
+    return piece(i, x, y, Math.cos(angle) * speed, Math.sin(angle) * speed - 4);
+  });
+  animate(pieces, BURST_MS, 0.35);
 }

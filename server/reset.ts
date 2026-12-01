@@ -1,4 +1,4 @@
-import { getMeta, resetRecurringTasks, setMeta, transaction, type Db } from './db.ts';
+import { getMeta, resetTasks, setMeta, transaction, type Db } from './db.ts';
 
 export interface ResetConfig {
   /** Heure locale "HH:MM". */
@@ -34,8 +34,16 @@ export function dueResetDate(now: Date, config: ResetConfig): string {
   return time >= config.time ? date : previousDay(date);
 }
 
+/** Dimanche le plus récent, `date` comprise : jour de remise à zéro des tâches hebdomadaires. */
+export function lastSunday(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * Applique la remise à zéro si la dernière a été manquée (rattrapage au démarrage compris).
+ * Les tâches hebdomadaires ne reviennent que si un dimanche est passé depuis la précédente.
  * Renvoie true si une remise à zéro a eu lieu.
  */
 export function applyDueReset(db: Db, now: Date, config: ResetConfig): boolean {
@@ -43,7 +51,8 @@ export function applyDueReset(db: Db, now: Date, config: ResetConfig): boolean {
   const last = getMeta(db, 'last_reset');
   if (last !== undefined && last >= due) return false;
   transaction(db, () => {
-    resetRecurringTasks(db);
+    resetTasks(db, 'daily');
+    if (last === undefined || last < lastSunday(due)) resetTasks(db, 'weekly');
     setMeta(db, 'last_reset', due);
   });
   return true;

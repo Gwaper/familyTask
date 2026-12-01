@@ -1,10 +1,14 @@
-import { MEMBER_ROLES, TASK_CREWS, type MemberFields, type TaskFields } from '../shared/types.ts';
+import { FREQUENCIES, MEMBER_ROLES, TASK_CREWS, type MemberFields, type TaskFields } from '../shared/types.ts';
 
-type FieldKind = 'string' | 'boolean';
+type FieldKind = 'string' | 'boolean' | 'id';
 type Spec<T> = { [K in keyof T]: FieldKind };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** `id` : un id entier, ou null (aucun). */
+const hasKind = (value: unknown, kind: FieldKind): boolean =>
+  kind === 'id' ? value === null || Number.isInteger(value) : typeof value === kind;
 
 /**
  * Lit les champs connus d'un corps JSON. Les champs absents sont ignorés,
@@ -13,17 +17,18 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function readFields<T>(body: unknown, spec: Spec<T>): Partial<T> | null {
   if (!isObject(body)) return null;
   const entries: [string, unknown][] = [];
-  for (const [key, kind] of Object.entries(spec)) {
+  for (const [key, kind] of Object.entries(spec) as [string, FieldKind][]) {
     const value = body[key];
     if (value === undefined) continue;
-    if (typeof value !== kind) return null;
+    if (!hasKind(value, kind)) return null;
     entries.push([key, typeof value === 'string' ? value.trim() : value]);
   }
   return Object.fromEntries(entries) as Partial<T>;
 }
 
 const TASK_SPEC: Spec<TaskFields> = {
-  nameFr: 'string', nameEs: 'string', icon: 'string', recurring: 'boolean', done: 'boolean', crew: 'string',
+  nameFr: 'string', nameEs: 'string', icon: 'string', frequency: 'string', done: 'boolean', crew: 'string',
+  sameAs: 'id',
 };
 const MEMBER_SPEC: Spec<MemberFields> = { name: 'string', color: 'string', avatar: 'string', role: 'string' };
 
@@ -36,7 +41,10 @@ const oneOf = <T>(fields: Partial<T> | null, key: keyof T, allowed: readonly unk
   fields && (fields[key] === undefined || allowed.includes(fields[key])) ? fields : null;
 
 export const readTask = (body: unknown, creating: boolean) =>
-  oneOf(requiredNotEmpty(readFields(body, TASK_SPEC), ['nameFr', 'icon'], creating), 'crew', TASK_CREWS);
+  oneOf(
+    oneOf(requiredNotEmpty(readFields(body, TASK_SPEC), ['nameFr', 'icon'], creating), 'crew', TASK_CREWS),
+    'frequency', FREQUENCIES,
+  );
 
 export const readMember = (body: unknown, creating: boolean) =>
   oneOf(requiredNotEmpty(readFields(body, MEMBER_SPEC), ['name', 'color', 'avatar'], creating), 'role', MEMBER_ROLES);

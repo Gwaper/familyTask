@@ -1,10 +1,12 @@
 import type { Member, Picture } from '../../shared/types.ts';
-import { PHOTO_PREFIX } from '../../shared/types.ts';
+import { CATS_ICON, PHOTO_PREFIX } from '../../shared/types.ts';
+import { CatsIcon } from './CatsIcon.tsx';
 
 export const photoUrl = (file: string) => `/photos/${encodeURIComponent(file)}`;
 
-/** Affiche un emoji ou une photo de /data/kanban/photos, dans un carré de `size` px. */
+/** Affiche un emoji, l'icône des chats ou une photo de /data/kanban/photos, dans un carré de `size` px. */
 export function PictureView({ value, size }: { value: Picture; size: number }) {
+  if (value === CATS_ICON) return <CatsIcon size={size} />;
   const style = { width: size, height: size };
   return value.startsWith(PHOTO_PREFIX) ? (
     <img className="picture" style={style} src={photoUrl(value.slice(PHOTO_PREFIX.length))} alt="" draggable={false} />

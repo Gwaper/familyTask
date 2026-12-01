@@ -8,10 +8,10 @@ import { postItStyle } from '../ritual/postit.ts';
 import type { Mutate } from '../useBoard.ts';
 import { ManagedList } from './ManagedList.tsx';
 import { MemberForm } from './MemberForm.tsx';
-import { CREW_CHOICES, ROLE_CHOICES, type Choice } from './roles.ts';
+import { CREW_CHOICES, FREQUENCY_CHOICES, ROLE_CHOICES, type Choice } from './roles.ts';
 import { TaskForm } from './TaskForm.tsx';
 
-/** Pastille colorée selon la catégorie (adulte, enfant, enfant + adulte). */
+/** Pastille colorée selon la catégorie (qui peut faire la tâche, fréquence, rôle). */
 const Pill = ({ kind, choice }: { kind: string; choice: Choice }) => (
   <span className={`pill pill-${kind}`} title={both(choice.label)}>{choice.emoji} {choice.label.fr}</span>
 );
@@ -59,8 +59,11 @@ export function Manage({ board, mutate }: { board: Board; mutate: Mutate }) {
               </span>
               <span className="pills">
                 <Pill kind={task.crew} choice={CREW_CHOICES[task.crew]} />
-                {task.recurring && (
-                  <span className="pill pill-recurring" title={both(t.recurring)}><RefreshIcon size={16} /> {t.recurring.fr}</span>
+                <Pill kind={task.frequency} choice={FREQUENCY_CHOICES[task.frequency]} />
+                {task.sameAs !== null && (
+                  <span className="pill pill-link" title={both(t.sameAs)}>
+                    🔗 {board.tasks.find((other) => other.id === task.sameAs)?.nameFr}
+                  </span>
                 )}
               </span>
             </>
@@ -68,6 +71,7 @@ export function Manage({ board, mutate }: { board: Board; mutate: Mutate }) {
           renderForm={(task, close) => (
             <TaskForm
               task={task}
+              tasks={board.tasks}
               onCancel={close}
               onSave={(input) => run(() => (task ? api.updateTask(task.id, input) : api.createTask(input)), close)}
             />
