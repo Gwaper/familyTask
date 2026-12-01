@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Board, Task } from '../../../shared/types.ts';
 import { api } from '../api.ts';
-import { patchTask } from '../board.ts';
+import { saveTask } from '../boardActions.ts';
 import { Bi } from '../Bi.tsx';
 import { t } from '../i18n.ts';
 import { ArrowIcon, CheckIcon, RefreshIcon } from '../icons.tsx';
@@ -15,10 +15,7 @@ export function Parents({ board, mutate }: { board: Board; mutate: Mutate }) {
   const [choosing, setChoosing] = useState(false);
   const { adults, unassigned } = tasksByAdult(board);
 
-  const toggle = (task: Task) => {
-    const patch = { done: !task.done };
-    void mutate(() => api.updateTask(task.id, patch), (b) => patchTask(b, task.id, patch));
-  };
+  const toggle = (task: Task) => void saveTask(mutate, task.id, { done: !task.done });
 
   const renderList = (key: number | string, heading: ReactNode, tasks: Task[]) => (
     <section key={key} className="parent-list">
@@ -73,7 +70,7 @@ export function Parents({ board, mutate }: { board: Board; mutate: Mutate }) {
             setChoosing(false);
             void mutate(() => api.draw('parents', ids));
           }}
-          onRemove={(task) => void mutate(() => api.updateTask(task.id, { picked: false }), (b) => patchTask(b, task.id, { picked: false }))}
+          onRemove={(task) => void saveTask(mutate, task.id, { picked: false })}
           onClose={() => setChoosing(false)}
         />
       )}

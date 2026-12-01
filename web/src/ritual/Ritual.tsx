@@ -10,6 +10,7 @@ import { diceRollers, gameProgress, isPlaying, isStep, pickTasks } from '../../.
 import type { Board, Challenge, Lang, Member, Mode, Task, Universe } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { assignedMembers, patchTask, toggleId } from '../board.ts';
+import { saveTask } from '../boardActions.ts';
 import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound, playGrowSound, playMeowSound, playUnlockSound } from '../celebrate.ts';
 import { Adventure, WALK_MS } from './Adventure.tsx';
 import { participants } from './dice.ts';
@@ -114,7 +115,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
 
   function setDone(task: Task, done: boolean) {
     if (task.done === done) return;
-    const saved = mutate(() => api.updateTask(task.id, { done }), (b) => patchTask(b, task.id, { done }));
+    const saved = saveTask(mutate, task.id, { done });
     if (!done) return setCelebrated(null);
 
     setCelebrated(task.id);
@@ -222,7 +223,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   }
 
   function removeFromBoard(task: Task) {
-    void mutate(() => api.updateTask(task.id, { picked: false }), (b) => patchTask(b, task.id, { picked: false }));
+    void saveTask(mutate, task.id, { picked: false });
   }
 
   function toggleMember(task: Task, memberId: number) {
