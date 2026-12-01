@@ -80,8 +80,9 @@ img.picture { object-fit: cover; border-radius: 18%; }
   width: 80px; height: 80px; border: none; padding: 0; background: transparent;
   display: grid; place-items: center; text-decoration: none;
 }
-.manage-link { align-content: center; gap: 2px; }
-.manage-caption { font-size: 14px; font-weight: 650; color: #3d2810; }
+/* La légende est posée sous le rond, sans le décaler : les deux icônes restent alignées. */
+.manage-link { position: relative; }
+.manage-caption { position: absolute; top: 64px; left: 50%; translate: -50% 0; line-height: 1; font-size: 14px; font-weight: 650; color: #3d2810; }
 .draw-button:disabled { opacity: 1; }
 /* Dé en relief : face éclairée en haut à gauche, tranche visible et ombre portée. */
 .die {
@@ -190,6 +191,15 @@ img.picture { object-fit: cover; border-radius: 18%; }
   50% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }
+
+/* Serveur injoignable */
+.offline {
+  position: fixed; top: 16px; left: 50%; translate: -50% 0; z-index: 90; width: max-content; max-width: calc(100vw - 32px);
+  padding: 14px 24px; border-radius: 22px; border: 3px solid #ffd45e; background: #fffbe8; color: #4a3a12; text-align: center;
+  display: flex; flex-direction: column; gap: 4px; font-size: 17px; box-shadow: 0 8px 24px rgba(40, 22, 6, 0.35);
+}
+.offline strong { font-size: 20px; }
+.offline small { font-size: 15px; }
 
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
 
@@ -438,6 +448,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
   .ritual { padding: 10px; border-width: 10px; }
   .columns { gap: 10px; }
   .column-cards { padding: 16px 6px 10px; gap: 18px 12px; }
+  .card .card-fun { right: -4px; }
   .column-head { padding: 8px 80px 8px 0; }
   .column-label { min-height: 48px; gap: 8px; padding: 0 16px 0 12px; font-size: 19px; }
   .column-main, .column-sub { white-space: nowrap; }
