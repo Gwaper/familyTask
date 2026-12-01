@@ -5,10 +5,12 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { drawAssignments } from '../../../shared/draw.ts';
-import type { Board, Task } from '../../../shared/types.ts';
+import type { Board, Lang, Task } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { allDone, assignedMembers, patchTask, toggleId } from '../board.ts';
-import { launchConfetti, playAllDoneSound, playDoneSound, playTickSound } from '../celebrate.ts';
+import { launchConfetti, playAllDoneSound, playDoneSound } from '../celebrate.ts';
+import { participants } from './dice.ts';
+import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
 import { both, t } from '../i18n.ts';
 import { say } from '../speech.ts';
 import type { Mutate } from '../useBoard.ts';
@@ -26,8 +28,11 @@ interface Props {
 
 /** Après un glisser, le navigateur peut émettre un clic : on l'ignore pendant ce délai. */
 const CLICK_AFTER_DRAG_MS = 300;
-/** Durée minimale de l'animation du tirage au sort, et rythme des avatars qui défilent. */
+/** Durée de rotation de chaque dé, pause après son arrêt, et rythme des avatars qui défilent. */
 const ROLL_MS = 1800;
+/** Le dé des tâches tourne plus longtemps : deux tours complets, le temps de reconnaître les têtes. */
+const TASKS_ROLL_MS = 2800;
+const LANDED_MS = 1400;
 const ROLL_TICK_MS = 150;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,18 +42,18 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const [celebrated, setCelebrated] = useState<number | null>(null);
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const lastDragEnd = useRef(0);
-  const [rolling, setRolling] = useState(false);
-  /** Attributions affichées pendant l'animation (tirages provisoires, côté écran seulement). */
+  const [phase, setPhase] = useState<RollPhase | null>(null);
+  /** Langue sortie au premier dé, affichée avant que le tableau ne soit rechargé. */
+  const [rolledLang, setRolledLang] = useState<Lang | null>(null);
+  /** Attributions affichées pendant l'animation (tirages provisoires, puis le vrai tirage). */
   const [preview, setPreview] = useState<Map<number, number[]> | null>(null);
+  const lang = rolledLang ?? board.lang;
 
   useEffect(() => {
-    if (!rolling) return setPreview(null);
-    const timer = setInterval(() => {
-      setPreview(drawAssignments(board));
-      playTickSound();
-    }, ROLL_TICK_MS);
+    if (phase !== 'tasks') return;
+    const timer = setInterval(() => setPreview(drawAssignments(board)), ROLL_TICK_MS);
     return () => clearInterval(timer);
-  }, [rolling, board]);
+  }, [phase, board]);
 
   // Léger délai d'appui au doigt pour laisser le défilement fonctionner.
   const sensors = useSensors(
@@ -76,13 +81,29 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     }
   }
 
-  /** Le vrai tirage est fait par le serveur ; l'animation dure au moins ROLL_MS. */
+  /**
+   * Les deux tirages sont faits par le serveur en un appel ; l'écran les montre l'un après l'autre :
+   * le dé de la langue tourne puis s'arrête, puis celui des tâches. Polling suspendu pendant ce temps.
+   */
   function drawTasks() {
-    if (rolling) return;
-    setRolling(true);
-    void mutate(() => Promise.all([api.draw(), wait(ROLL_MS)])).finally(() => {
-      setRolling(false);
-      playDoneSound();
+    if (phase) return;
+    setPaused(true);
+    setPhase('lang');
+    void mutate(async () => {
+      const [result] = await Promise.all([api.draw(), wait(ROLL_MS)]);
+      setRolledLang(result.lang);
+      setPhase('langDone');
+      await wait(LANDED_MS);
+      setPhase('tasks');
+      await wait(TASKS_ROLL_MS);
+      setPreview(new Map(result.assignments));
+      setPhase('tasksDone');
+      await wait(LANDED_MS);
+    }).finally(() => {
+      setPhase(null);
+      setRolledLang(null);
+      setPreview(null);
+      setPaused(false);
     });
   }
 
@@ -117,8 +138,9 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     return (
       <Column
         kind={kind}
+        lang={lang}
         action={kind === 'todo' ? (
-          <button className="draw-button" onClick={drawTasks} disabled={rolling} aria-label={both(t.draw)} title={both(t.draw)}>
+          <button className="draw-button" onClick={drawTasks} disabled={phase !== null} aria-label={both(t.draw)} title={both(t.draw)}>
             <span className="die"><DieIcon /></span>
           </button>
         ) : (
@@ -132,6 +154,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
             key={task.id}
             task={task}
             members={assignedMembers(board, { ...task, memberIds: preview?.get(task.id) ?? task.memberIds })}
+            lang={lang}
             celebrate={celebrated === task.id}
             onOpen={() => openPicker(task)}
             onMove={() => setDone(task, !task.done)}
@@ -148,7 +171,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const pickerTask = picker ? findTask(picker.taskId) : undefined;
 
   return (
-    <main className={rolling ? 'ritual rolling' : 'ritual'}>
+    <main className={['ritual', phase && 'rolling', phase === 'tasks' && 'rolling-tasks'].filter(Boolean).join(' ')}>
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={endDrag}>
         <div className="columns">
           {renderColumn('todo')}
@@ -158,15 +181,17 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         <DragOverlay>
           {dragged && (
             <div className={dragged.done ? 'card card-done card-overlay' : 'card card-overlay'} style={postItStyle(dragged.id)}>
-              <CardContent task={dragged} members={assignedMembers(board, dragged)} onOpen={() => {}} onMove={() => {}} />
+              <CardContent task={dragged} members={assignedMembers(board, dragged)} lang={lang} onOpen={() => {}} onMove={() => {}} />
             </div>
           )}
         </DragOverlay>
       </DndContext>
+      {phase && <DiceRoll phase={phase} lang={lang} members={participants(board)} />}
       {picker && pickerTask && (
         <AvatarPicker
           task={pickerTask}
           members={board.members}
+          lang={lang}
           ask={picker.ask}
           onToggle={(memberId) => toggleMember(pickerTask, memberId)}
           onClose={() => setPicker(null)}

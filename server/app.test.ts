@@ -50,10 +50,26 @@ describe('API', () => {
     const { tasks } = await board();
     await send('PATCH', `/api/tasks/${tasks[0].id}`, { crew: 'child' });
     await send('PATCH', `/api/tasks/${tasks[1].id}`, { done: true });
-    expect((await send('POST', '/api/draw')).status).toBe(200);
+    const drawn = await send('POST', '/api/draw');
+    expect(drawn.status).toBe(200);
+    const { lang } = await drawn.json();
+    expect(['fr', 'es']).toContain(lang);
+    expect((await board()).lang).toBe(lang);
     const after = (await board()).tasks;
     expect(after[0].memberIds).toEqual([lea]);
     expect(after[1].memberIds).toEqual([]);
+  });
+
+  it('enregistre la fréquence et le lien entre deux tâches, et refuse les valeurs invalides', async () => {
+    const [a, b] = (await board()).tasks.map((t) => t.id);
+    expect((await send('PATCH', `/api/tasks/${a}`, { frequency: 'weekly', sameAs: b })).status).toBe(200);
+    expect((await board()).tasks[0]).toMatchObject({ frequency: 'weekly', sameAs: b });
+    expect((await send('PATCH', `/api/tasks/${b}`, { sameAs: a })).status).toBe(400);
+    expect((await send('PATCH', `/api/tasks/${b}`, { sameAs: 'x' })).status).toBe(400);
+    expect((await send('PATCH', `/api/tasks/${b}`, { frequency: 'monthly' })).status).toBe(400);
+    expect((await send('POST', '/api/tasks', { nameFr: 'X', icon: '🧸', sameAs: 999 })).status).toBe(400);
+    expect((await send('PATCH', `/api/tasks/${a}`, { sameAs: null })).status).toBe(200);
+    expect((await board()).tasks[0].sameAs).toBeNull();
   });
 
   it('refuse un rôle ou un type de tâche inconnu', async () => {

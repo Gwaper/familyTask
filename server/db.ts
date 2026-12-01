@@ -1,5 +1,5 @@
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
-import type { Board, Member, MemberInput, MemberFields, MemberRole, Task, TaskCrew, TaskFields, TaskInput } from '../shared/types.ts';
+import type { Board, Frequency, Member, MemberInput, MemberFields, MemberRole, Task, TaskCrew, TaskFields, TaskInput } from '../shared/types.ts';
 
 export type Db = DatabaseSync;
 type Row = Record<string, SQLOutputValue>;
@@ -20,8 +20,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   name_es TEXT NOT NULL DEFAULT '',
   icon TEXT NOT NULL,
   done INTEGER NOT NULL DEFAULT 0,
-  recurring INTEGER NOT NULL DEFAULT 0,
+  frequency TEXT NOT NULL DEFAULT 'once',
   crew TEXT NOT NULL DEFAULT 'adult',
+  same_as INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
   position INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS task_members (
@@ -41,14 +42,24 @@ export function openDb(file: string): Db {
   db.exec(SCHEMA);
   addColumnIfMissing(db, 'members', 'role', "TEXT NOT NULL DEFAULT 'adult'");
   addColumnIfMissing(db, 'tasks', 'crew', "TEXT NOT NULL DEFAULT 'adult'");
+  addColumnIfMissing(db, 'tasks', 'same_as', 'INTEGER REFERENCES tasks(id) ON DELETE SET NULL');
+  // Anciennes bases : « recurring » (0/1) devient « frequency » ; l'ancienne colonne reste, inutilisée.
+  if (addColumnIfMissing(db, 'tasks', 'frequency', "TEXT NOT NULL DEFAULT 'once'")) {
+    db.exec("UPDATE tasks SET frequency = 'daily' WHERE recurring = 1");
+  }
   if (!getMeta(db, 'seeded')) seed(db);
   return db;
 }
 
-/** Migration des bases créées avant l'ajout d'une colonne (CREATE TABLE IF NOT EXISTS ne les modifie pas). */
-function addColumnIfMissing(db: Db, table: OrderedTable, column: string, definition: string): void {
+/**
+ * Migration des bases créées avant l'ajout d'une colonne (CREATE TABLE IF NOT EXISTS ne les modifie pas).
+ * Renvoie true si la colonne vient d'être ajoutée.
+ */
+function addColumnIfMissing(db: Db, table: OrderedTable, column: string, definition: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all();
-  if (!columns.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  if (columns.some((c) => c.name === column)) return false;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  return true;
 }
 
 /** Seed initial, joué une seule fois : on ne recrée rien si la famille vide ensuite le tableau. */
@@ -56,8 +67,8 @@ function seed(db: Db): void {
   transaction(db, () => {
     createMember(db, { name: 'Papa', color: '#4f7cff', avatar: '👨' });
     createMember(db, { name: 'Maman', color: '#ff8a3d', avatar: '👩' });
-    createTask(db, { nameFr: 'Ranger les jouets', nameEs: 'Recoger los juguetes', icon: '🧸', recurring: true });
-    createTask(db, { nameFr: 'Ranger les livres', nameEs: 'Recoger los libros', icon: '📚', recurring: true });
+    createTask(db, { nameFr: 'Ranger les jouets', nameEs: 'Recoger los juguetes', icon: '🧸', frequency: 'daily' });
+    createTask(db, { nameFr: 'Ranger les livres', nameEs: 'Recoger los libros', icon: '📚', frequency: 'daily' });
     setMeta(db, 'seeded', '1');
   });
 }
@@ -103,8 +114,9 @@ const toTask = (r: Row, memberIds: number[]): Task => ({
   nameEs: String(r.name_es),
   icon: String(r.icon),
   done: r.done === 1,
-  recurring: r.recurring === 1,
+  frequency: String(r.frequency) as Frequency,
   crew: String(r.crew) as TaskCrew,
+  sameAs: r.same_as === null ? null : Number(r.same_as),
   position: Number(r.position),
   memberIds,
 });
@@ -118,7 +130,7 @@ export function getBoard(db: Db): Board {
   const tasks = db.prepare('SELECT * FROM tasks ORDER BY position, id').all().map((r) =>
     toTask(r, links.filter((l) => l.task_id === r.id).map((l) => Number(l.member_id))),
   );
-  return { members, tasks };
+  return { members, tasks, lang: getMeta(db, 'lang') === 'es' ? 'es' : 'fr' };
 }
 
 // ---------- écriture ----------
@@ -132,10 +144,10 @@ const flag = (value: boolean | undefined): number => (value ? 1 : 0);
 
 export function createTask(db: Db, input: TaskInput): number {
   const result = db.prepare(
-    'INSERT INTO tasks (name_fr, name_es, icon, done, recurring, crew, position) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO tasks (name_fr, name_es, icon, done, frequency, crew, same_as, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
-    input.nameFr, input.nameEs ?? '', input.icon, flag(input.done), flag(input.recurring), input.crew ?? 'adult',
-    nextPosition(db, 'tasks'),
+    input.nameFr, input.nameEs ?? '', input.icon, flag(input.done), input.frequency ?? 'once', input.crew ?? 'adult',
+    input.sameAs ?? null, nextPosition(db, 'tasks'),
   );
   return Number(result.lastInsertRowid);
 }
@@ -145,8 +157,8 @@ export function updateTask(db: Db, id: number, patch: Partial<TaskFields>): bool
   const current = getBoard(db).tasks.find((t) => t.id === id);
   if (!current) return false;
   const next = { ...current, ...patch };
-  db.prepare('UPDATE tasks SET name_fr = ?, name_es = ?, icon = ?, done = ?, recurring = ?, crew = ? WHERE id = ?')
-    .run(next.nameFr, next.nameEs, next.icon, flag(next.done), flag(next.recurring), next.crew, id);
+  db.prepare('UPDATE tasks SET name_fr = ?, name_es = ?, icon = ?, done = ?, frequency = ?, crew = ?, same_as = ? WHERE id = ?')
+    .run(next.nameFr, next.nameEs, next.icon, flag(next.done), next.frequency, next.crew, next.sameAs, id);
   return true;
 }
 
@@ -196,7 +208,7 @@ export function reorder(db: Db, table: OrderedTable, ids: number[]): void {
   transaction(db, () => ids.forEach((id, index) => update.run(index, id)));
 }
 
-/** Remet les tâches récurrentes à « À faire » sans toucher aux attributions ni aux tâches ponctuelles. */
-export function resetRecurringTasks(db: Db): void {
-  db.prepare('UPDATE tasks SET done = 0 WHERE recurring = 1').run();
+/** Remet les tâches de cette fréquence à « À faire », sans toucher aux attributions ni aux autres tâches. */
+export function resetTasks(db: Db, frequency: Exclude<Frequency, 'once'>): void {
+  db.prepare('UPDATE tasks SET done = 0 WHERE frequency = ?').run(frequency);
 }

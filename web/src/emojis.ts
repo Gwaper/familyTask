@@ -1,9 +1,12 @@
+import { CATS_ICON } from '../../shared/types.ts';
+
 /** Emojis proposés dans le sélecteur (aucune bibliothèque, emojis natifs de l'appareil). */
 
 export const TASK_EMOJIS = [
   '🧸', '📚', '🛏️', '🪥', '🦷', '🛁', '🚿', '🧼', '👕', '🧦', '👟', '🧥', '🎒', '🧺',
-  '🍽️', '🥄', '🥣', '🍎', '🥕', '🥛', '💧', '🌱', '🪴', '🐶', '🐱', '🐟', '🗑️', '🧹',
+  '🍽️', '🥄', '🥣', '🍎', '🥕', '🥛', '💧', '🌱', '🪴', '🐶', '🐱', CATS_ICON, '🐟', '🗑️', '🧹',
   '🧽', '🪣', '🚽', '🖍️', '✏️', '🎨', '🎹', '⚽', '🚲', '🧩', '🪀', '🚗', '🛒', '💤',
+  '📝', '🤖', '👚', '🍳',
 ];
 
 /** Teints de peau Unicode : sur Apple, ils changent aussi la couleur des cheveux (🏽 = châtain). */

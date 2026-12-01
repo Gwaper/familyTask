@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTask, getBoard, getMeta, openDb, setMeta, setTaskMembers, updateTask, type Db } from './db.ts';
-import { applyDueReset, dueResetDate, isValidTime } from './reset.ts';
+import { applyDueReset, dueResetDate, isValidTime, lastSunday } from './reset.ts';
 
 const config = { time: '03:00', timeZone: 'Europe/Paris' };
 // En novembre, Paris = UTC+1 : 02:00Z = 03:00 à Paris.
@@ -36,7 +36,7 @@ describe('applyDueReset', () => {
     db = openDb(':memory:');
     [papa, maman] = getBoard(db).members.map((m) => m.id);
     recurring = getBoard(db).tasks[0].id;
-    oneOff = createTask(db, { nameFr: 'Ranger le garage', icon: '🧰', recurring: false });
+    oneOff = createTask(db, { nameFr: 'Ranger le garage', icon: '🧰', frequency: 'once' });
     setMeta(db, 'last_reset', '2026-11-22');
     updateTask(db, recurring, { done: true });
     updateTask(db, oneOff, { done: true });
@@ -78,6 +78,41 @@ describe('applyDueReset', () => {
     updateTask(db, recurring, { done: true });
     expect(applyDueReset(db, at('2026-11-23T03:30:00Z'), config)).toBe(false); // redémarrage à 4 h 30
     expect(task(recurring)?.done).toBe(true);
+  });
+});
+
+describe('tâches hebdomadaires', () => {
+  // Le 22 et le 29 novembre 2026 sont des dimanches.
+  let db: Db;
+  let weekly: number;
+  const isDone = () => getBoard(db).tasks.find((t) => t.id === weekly)?.done;
+
+  beforeEach(() => {
+    db = openDb(':memory:');
+    weekly = createTask(db, { nameFr: 'Arroser les plantes', icon: '🌱', frequency: 'weekly' });
+    updateTask(db, weekly, { done: true });
+    setMeta(db, 'last_reset', '2026-11-27');
+  });
+
+  it('trouve le dernier dimanche, jour même compris', () => {
+    expect(['2026-11-28', '2026-11-29', '2026-11-30'].map(lastSunday)).toEqual(['2026-11-22', '2026-11-29', '2026-11-29']);
+  });
+
+  it('restent finies en semaine et reviennent le dimanche à l’heure prévue, une seule fois', () => {
+    applyDueReset(db, at('2026-11-28T10:00:00Z'), config); // samedi
+    expect(isDone()).toBe(true);
+    applyDueReset(db, at('2026-11-29T01:59:00Z'), config); // dimanche 2 h 59
+    expect(isDone()).toBe(true);
+    applyDueReset(db, at('2026-11-29T02:00:00Z'), config); // dimanche 3 h
+    expect(isDone()).toBe(false);
+    updateTask(db, weekly, { done: true });
+    applyDueReset(db, at('2026-11-30T10:00:00Z'), config); // lundi
+    expect(isDone()).toBe(true);
+  });
+
+  it('rattrape un dimanche manqué', () => {
+    applyDueReset(db, at('2026-12-01T10:00:00Z'), config); // mardi, éteint depuis vendredi
+    expect(isDone()).toBe(false);
   });
 });
 

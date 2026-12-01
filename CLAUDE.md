@@ -13,6 +13,9 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Le conteneur démarre en root uniquement pour `chown` le volume, puis passe à `node` (`setpriv`).
 - En local sur Mac : `docker-compose.yml` publie simplement le port.
 - Tirage au sort : uniquement par le dé 🎲 de l'en-tête « À faire » du tableau (`POST /api/draw`), pas à la remise à zéro. Il remplace les attributions des tâches « À faire » (1 personne par rôle, équilibré : la moins chargée du rôle, égalités au hasard) ; l'attribution manuelle reste possible.
+- Fréquences : de temps en temps (`once`, jamais remise à zéro), tous les jours, une fois par semaine (remise à zéro le dimanche à `RESET_TIME`).
+- Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même déjà finie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
+- Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Images : emojis uniquement dans l'interface (plus d'envoi de photos ; le serveur sert encore les photos déjà attribuées).
 - Pas de réordonnancement dans l'interface (les routes `/order` existent mais ne sont plus appelées).
 - Pas de saisie vocale (dictée essayée puis abandonnée) ; la lecture à voix haute 🔊 reste.
@@ -34,6 +37,7 @@ server/app.ts          routes Hono, fichiers statiques, /photos
 server/auth.ts         code famille (cookie, middleware)
 server/db.ts           schéma, seed, requêtes
 server/reset.ts        logique de remise à zéro (fonctions pures + application)
+shared/links.ts        règle des tâches liées (fonction pure)
 shared/draw.ts         tirage au sort équilibré (fonction pure, aussi utilisée pour l'animation du dé)
 server/validate.ts     lecture des corps JSON
 web/src/i18n.ts        TOUS les textes de l'interface ({ fr, es })
@@ -46,27 +50,31 @@ web/src/manage/        vue gestion (/gestion ou /manage)
 ## Schéma SQLite
 ```sql
 members(id, name, color, avatar, role 'adult'|'child' DEFAULT 'adult', position)
-tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, recurring 0/1, crew 'adult'|'child_adult'|'child' DEFAULT 'adult', position)
+tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|'weekly' DEFAULT 'once', crew 'adult'|'child_adult'|'child' DEFAULT 'adult',
+      same_as → tasks SET NULL, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
-meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1'
+meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es'
 ```
-Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`).
+Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`). L'ancienne colonne `recurring` (0/1) est convertie
+une fois en `frequency`, puis n'est plus utilisée.
+`icon` peut aussi valoir `icon:cats` (deux chats dessinés, `CatsIcon.tsx`).
 `avatar` / `icon` : un emoji (ou, pour d'anciennes données, `photo:<fichier>` d'une photo de `/data/kanban/photos`).
 `color` : couleur vive choisie dans `MEMBER_COLORS`, affichée adoucie (`softColor`, mélange avec du blanc).
 
 ## API
-- `GET /api/board` → `{ members, tasks }` (chaque tâche porte ses `memberIds`)
+- `GET /api/board` → `{ members, tasks, lang }` (chaque tâche porte ses `memberIds`)
 - `POST /api/tasks`, `PATCH /api/tasks/:id` (y compris `done`), `DELETE /api/tasks/:id`
 - `PUT /api/tasks/:id/members` `{ memberIds }`
 - `POST /api/members`, `PATCH /api/members/:id`, `DELETE /api/members/:id`
-- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` (tirage au sort), `GET /photos/:file`, `GET /api/health`
+- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` (tirage au sort → `{ lang, assignments: [taskId, memberIds][] }`), `GET /photos/:file`, `GET /api/health`
 - Inutilisées par l'interface : `PUT /api/tasks/order`, `PUT /api/members/order` `{ ids }`, `GET /api/photos`, `POST /api/photos` (multipart `file`, 5 Mo)
 - `POST /api/login` `{ code }` (seulement si `FAMILY_CODE` est défini ; tout le reste de `/api` et `/photos` répond 401 sans cookie, sauf `/api/health`)
 
 ## Remise à zéro
 `dueResetDate(now)` renvoie la date de la dernière échéance de `RESET_TIME` déjà passée.
-Si `meta.last_reset` est plus ancien, les tâches récurrentes repassent à « À faire » ; leurs attributions
-sont conservées et les tâches ponctuelles ne sont pas touchées. Vérification au démarrage (rattrapage) puis chaque minute.
+Si `meta.last_reset` est plus ancien, les tâches quotidiennes repassent à « À faire », et les hebdomadaires aussi si un
+dimanche est passé depuis (`lastSunday`). Les attributions sont conservées et les tâches « de temps en temps » ne sont pas
+touchées. La remise à zéro manuelle ne concerne que les tâches quotidiennes. Vérification au démarrage (rattrapage) puis chaque minute.
 
 ## Règles UX
 Zones tactiles ≥ 80 px, contrastes forts, aucun texte indispensable, rien de punitif (pas de rouge, de chrono, de score).
@@ -80,7 +88,7 @@ Aucune ressource externe : polices système, sons synthétisés (Web Audio), emo
 - Boutons doux en pastel (menthe = fini / ajouter, lavande = retour / modifier), icônes SVG à traits arrondis.
   Petits ronds visibles possibles, mais zone tactile de 80 px autour sur le tableau.
 - Vue gestion : même liège, contenu sur une feuille crème scotchée ; pastilles colorées par catégorie
-  (menthe = enfant seul, miel = enfant + adulte, pêche = adulte, bleu = tous les jours).
+  (menthe = enfant seul, miel = enfant + adulte, pêche = adulte, bleu = tous les jours, bleu-vert = une fois par semaine, beige = de temps en temps et lien).
 
 ## Principes de code
 KISS, DRY, jamais `any`, fonctions pures autant que possible (les effets de bord restent dans les handlers, les hooks et `index.ts`).

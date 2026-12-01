@@ -5,10 +5,11 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import type { MemberInput, TaskInput } from '../shared/types.ts';
 import {
-  applyDraw, createMember, createTask, deleteRow, getBoard, reorder, resetRecurringTasks,
-  setTaskMembers, updateMember, updateTask, type Db, type OrderedTable,
+  applyDraw, createMember, createTask, deleteRow, getBoard, reorder, resetTasks,
+  setMeta, setTaskMembers, updateMember, updateTask, type Db, type OrderedTable,
 } from './db.ts';
-import { drawAssignments } from '../shared/draw.ts';
+import { drawAssignments, drawLang } from '../shared/draw.ts';
+import { canFollow } from '../shared/links.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
 import { readCode, readIds, readMember, readTask } from './validate.ts';
 
@@ -67,15 +68,19 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
     app.delete(`/api/${table}/:id`, (c) => (deleteRow(db, table, idParam(c)) ? ok(c) : notFound(c)));
   }
 
+  /** « Même personne que » : absent ou null, ou bien une tâche que celle-ci peut suivre. */
+  const validLink = (sameAs: number | null | undefined, id?: number): boolean =>
+    sameAs === undefined || sameAs === null || canFollow(getBoard(db).tasks, id, sameAs);
+
   app.post('/api/tasks', async (c) => {
     const fields = readTask(await jsonBody(c), true);
-    if (!fields) return badRequest(c);
+    if (!fields || !validLink(fields.sameAs)) return badRequest(c);
     // readTask(…, true) garantit la présence de nameFr et icon.
     return c.json({ id: createTask(db, fields as TaskInput) }, 201);
   });
   app.patch('/api/tasks/:id', async (c) => {
     const fields = readTask(await jsonBody(c), false);
-    if (!fields) return badRequest(c);
+    if (!fields || !validLink(fields.sameAs, idParam(c))) return badRequest(c);
     return updateTask(db, idParam(c), fields) ? ok(c) : notFound(c);
   });
   app.put('/api/tasks/:id/members', async (c) => {
@@ -97,12 +102,16 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
   });
 
   app.post('/api/reset', (c) => {
-    resetRecurringTasks(db);
+    resetTasks(db, 'daily');
     return ok(c);
   });
+  /** Deux tirages : la langue prioritaire de la partie, puis la répartition des tâches. */
   app.post('/api/draw', (c) => {
-    applyDraw(db, drawAssignments(getBoard(db)));
-    return ok(c);
+    const lang = drawLang();
+    setMeta(db, 'lang', lang);
+    const assignments = drawAssignments(getBoard(db));
+    applyDraw(db, assignments);
+    return c.json({ lang, assignments: [...assignments] });
   });
 
   app.get('/api/photos', async (c) => {
