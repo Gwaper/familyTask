@@ -41,15 +41,15 @@ img.picture { object-fit: cover; border-radius: 18%; }
   --done-ink: #0f6a43;
   --label: #fdfcf8;
   display: flex; flex-direction: column; gap: 10px;
-  height: 100%; padding: 22px; position: relative; user-select: none; -webkit-user-select: none;
+  height: 100%; padding: 8px; position: relative; user-select: none; -webkit-user-select: none;
   background-color: #c8975f;
   background-image: radial-gradient(#b5834d 1.2px, transparent 1.6px), radial-gradient(#d9ab73 1px, transparent 1.4px);
   background-size: 14px 14px, 22px 22px;
   background-position: 0 0, 7px 9px;
-  border: 18px solid var(--wood);
+  border: 12px solid var(--wood);
 }
 
-.columns { display: flex; gap: 22px; flex: 1; min-height: 0; }
+.columns { display: flex; gap: 6px; flex: 1; min-height: 0; }
 .columns-separator {
   flex: none; width: 6px; border-radius: 3px;
   background: repeating-linear-gradient(var(--wood) 0 18px, transparent 18px 30px);
@@ -57,33 +57,33 @@ img.picture { object-fit: cover; border-radius: 18%; }
 
 .column-todo { flex-grow: 4; }
 .column-done { flex-grow: 3; }
-.column { flex-shrink: 1; flex-basis: 0%; container-type: inline-size; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; transition: background 0.15s, box-shadow 0.15s; }
+.column { flex-shrink: 1; flex-basis: 0%; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; transition: background 0.15s, box-shadow 0.15s; }
 .column-over { background: rgba(255, 250, 235, 0.18); box-shadow: 0 0 0 4px rgba(255, 250, 235, 0.6); }
 
-/* Étiquette centrée ; le dé (ou la roue de gestion) est posé à droite. */
-.column-head { position: relative; display: flex; justify-content: center; margin: 0; padding: 12px 88px; }
+/* Les deux étiquettes sont centrées dans leur colonne, avec la même présentation. Le dé, ou les deux petits
+   boutons secondaires (parents, gestion), sont dans le coin à droite, sur une largeur réservée des deux côtés. */
+.column-head {
+  position: relative; display: flex; justify-content: center; align-items: center; min-height: 80px; margin: 0; padding: 0 88px;
+}
 .column-label {
   display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 26px 0 18px;
   border-radius: 999px; background: var(--label); box-shadow: 0 4px 12px var(--cork-shadow);
-  font-size: 26px; font-weight: 650; text-align: center;
+  font-size: 26px; font-weight: 650; text-align: center; white-space: nowrap;
 }
 .column-icon { font-size: 30px; }
 .column-todo .column-main { color: var(--todo-ink); }
 .column-done .column-main { color: var(--done-ink); }
 .column-sub { font-weight: 500; color: #5b6170; }
 .column-action { position: absolute; right: 0; top: 0; display: flex; }
-/* Deux boutons (parents, gestion), toujours dans le coin en haut à droite : c'est l'étiquette qui s'adapte. */
-.column .column-head { min-height: 80px; align-items: center; }
-.column-done .column-head { justify-content: flex-start; padding-left: 8px; padding-right: 168px; }
-.column-main, .column-sub { white-space: nowrap; }
 
 .draw-button, .manage-link {
   width: 80px; height: 80px; border: none; padding: 0; background: transparent;
   display: grid; place-items: center; text-decoration: none;
 }
-/* La légende est posée sous le rond, sans le décaler : les deux icônes restent alignées. */
-.manage-link { position: relative; }
-.manage-caption { position: absolute; top: 64px; left: 50%; translate: -50% 0; line-height: 1; font-size: 14px; font-weight: 650; color: #3d2810; }
+/* Boutons secondaires, pour les adultes : petits, et moins larges que les 80 px des boutons des enfants.
+   La légende est posée sous le rond, sans le décaler : les deux icônes restent alignées. */
+.manage-link { position: relative; width: 44px; }
+.manage-caption { position: absolute; top: 59px; left: 50%; translate: -50% 0; line-height: 1; font-size: 11px; font-weight: 650; color: #3d2810; }
 .draw-button:disabled { opacity: 1; }
 /* Dé en relief : face éclairée en haut à gauche, tranche visible et ombre portée. */
 .die {
@@ -93,8 +93,9 @@ img.picture { object-fit: cover; border-radius: 18%; }
     inset 2px 2px 3px rgba(255, 255, 255, 0.9), inset -3px -4px 6px rgba(120, 85, 40, 0.22),
     4px 5px 0 #d6c4a2, 5px 7px 0 #bfa67c, 8px 14px 16px rgba(40, 22, 6, 0.5);
 }
+.manage-dot svg { width: 18px; height: 18px; }
 .manage-dot {
-  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
   background: rgba(253, 252, 248, 0.7); color: #6b5a44;
 }
 
@@ -107,8 +108,9 @@ img.picture { object-fit: cover; border-radius: 18%; }
 
 .column-cards {
   /* Colonnes et échelle --k calculées par cardLayout() pour que tout tienne sans défiler. */
-  flex: 1; min-height: 0; overflow-y: auto; padding: 18px 12px 14px;
-  display: grid; align-content: start; justify-content: center; gap: 22px 16px;
+  flex: 1; min-height: 0; overflow-y: auto; padding: 16px 6px 10px;
+  /* Chaque post-it garde sa hauteur : un nom long n'étire pas ses voisins. */
+  display: grid; align-content: start; align-items: start; justify-content: center; gap: 20px 10px;
 }
 
 /* Post-it carré : --paper, --tilt et --tape viennent de postIt(). `rotate` reste indépendant
@@ -123,7 +125,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
 }
 /* Scotch */
 .card::before {
-  content: ''; position: absolute; top: -14px; left: 50%; width: 112px; height: 30px; margin-left: -56px;
+  content: ''; position: absolute; top: -14px; left: 50%; translate: -50% 0; width: calc(40px + 72px * var(--k, 1)); height: 28px;
   background: rgba(250, 244, 226, 0.72); box-shadow: 0 1px 2px rgba(60, 35, 10, 0.15); rotate: var(--tape);
 }
 .card-dragging { opacity: 0.3; }
@@ -134,21 +136,25 @@ img.picture { object-fit: cover; border-radius: 18%; }
 .card::after { content: ''; grid-area: 1 / 1; padding-top: 100%; pointer-events: none; }
 .card-main {
   grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; text-align: center;
-  padding: calc(18px * var(--k, 1)) 8px 4px;
+  padding: calc(14px * var(--k, 1)) 6px 2px;
 }
-.card-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding-top: calc(10px * var(--k, 1)); }
+.card-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding-top: calc(6px * var(--k, 1)); }
 /* Icône de la tâche délavée : couleurs adoucies, posée sur une tache blanche irrégulière. */
 .card-icon {
   zoom: var(--k, 1);
-  width: 96px; height: 96px; flex: none; display: grid; place-items: center;
+  width: 84px; height: 84px; flex: none; display: grid; place-items: center;
   border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%; background: rgba(255, 255, 255, 0.55);
 }
 .card-icon .picture { filter: saturate(0.55) contrast(0.95) brightness(1.05); }
-.name-main { overflow-wrap: anywhere; font-size: calc(10px + 12px * var(--k, 1)); font-weight: 650; letter-spacing: -0.3px; line-height: 1.15; }
-.name-sub { font-size: calc(9px + 9px * var(--k, 1)); color: #4b5160; line-height: 1.15; }
-/* La zone tactile de 80 px de la flèche déborde un peu dans l'espace entre les post-it. */
-.card-foot { margin: -8px -12px -10px 0; display: flex; align-items: center; justify-content: space-between; }
-.card-avatars { zoom: max(0.7, min(1, var(--k, 1))); display: flex; align-items: center; }
+.name-main { overflow-wrap: anywhere; font-size: calc(9px + 11px * var(--k, 1)); font-weight: 650; letter-spacing: -0.3px; line-height: 1.1; }
+.name-sub { font-size: calc(8px + 8px * var(--k, 1)); color: #4b5160; line-height: 1.1; }
+/* Nom long : texte un peu plus petit, pour que le post-it reste presque carré. */
+.card-long .name-main { font-size: calc(8px + 9px * var(--k, 1)); }
+.card-long .name-sub { font-size: calc(7px + 7px * var(--k, 1)); }
+/* Pied de 52 px : la zone tactile de 80 px de la flèche déborde sur le texte et entre les post-it. */
+.card-foot { height: 52px; display: flex; align-items: center; justify-content: space-between; }
+/* Au-dessus de la zone de la flèche : toucher une tête ne termine jamais la tâche. */
+.card-avatars { position: relative; z-index: 1; zoom: max(0.7, min(1, var(--k, 1))); display: flex; align-items: center; }
 .card-avatars .avatar { margin-right: -6px; box-shadow: none; }
 .card-avatars .avatar-empty {
   width: 44px; height: 44px; border: 2px dashed rgba(75, 81, 96, 0.5);
@@ -161,7 +167,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
   display: grid; place-items: center; background: rgba(255, 255, 255, 0.6); color: #6b5a44;
 }
 /* Zone tactile de 80 px autour d'un rond visible plus petit. */
-.card-move { flex: none; width: 80px; height: 80px; border: none; padding: 0; background: transparent; display: grid; place-items: center; }
+.card-move { flex: none; margin: -14px -14px -14px -12px; width: 80px; height: 80px; border: none; padding: 0; background: transparent; display: grid; place-items: center; }
 .card-move-dot {
   zoom: max(0.75, min(1, var(--k, 1)));
   width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
@@ -324,7 +330,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
 
 /* Dé rigolo : petit dé coloré sur un seul post-it, puis en grand avec les images des défis. */
 .card-fun {
-  position: absolute; top: -14px; right: -12px; z-index: 1; width: 80px; height: 80px; padding: 0; border: none; background: none;
+  position: absolute; top: -14px; right: -4px; z-index: 1; width: 80px; height: 80px; padding: 0; border: none; background: none;
   display: grid; place-items: start end;
 }
 .card-fun span {
@@ -446,18 +452,38 @@ img.picture { object-fit: cover; border-radius: 18%; }
 
 /* Petite fenêtre ou tablette : moins de cadre et des étiquettes plus petites, pour laisser la place aux post-it. */
 @media (max-width: 1000px), (max-height: 700px) {
-  .ritual { padding: 10px; border-width: 10px; }
-  .columns { gap: 10px; }
-  .column-cards { padding: 16px 6px 10px; gap: 18px 12px; }
-  .card .card-fun { right: -4px; }
-  .column-head { padding: 8px 80px 8px 0; }
-  .column-label { min-height: 48px; gap: 8px; padding: 0 16px 0 12px; font-size: 19px; }
-  .column-icon { font-size: 22px; }
+  .ritual { padding: 6px; border-width: 8px; }
+  .column-cards { padding: 16px 4px 8px; gap: 18px 8px; }
+  .column-head { min-height: 72px; }
+  .manage-link { height: 72px; }
+  .manage-caption { top: 55px; }
+}
+
+/* Les deux étiquettes s'adaptent ensemble : plus petites, puis les deux langues l'une sous l'autre. */
+@media (max-width: 1500px) {
+  .column-label { gap: 8px; padding: 0 20px 0 14px; font-size: 22px; }
+  .column-icon { font-size: 26px; }
+}
+@media (max-width: 1200px) {
+  .column-label {
+    display: inline-grid; grid-template-columns: auto auto; align-content: center; gap: 0 8px;
+    min-height: 50px; padding: 0 16px 0 12px; font-size: 18px; line-height: 1.2; text-align: left;
+  }
+  .column-icon { grid-row: 1 / 3; align-self: center; font-size: 22px; }
+  .column-sub { grid-column: 2; font-size: 14px; }
+  .column-dot { display: none; }
+}
+@media (max-width: 860px) {
+  .column-label { display: inline-flex; flex-direction: column; justify-content: center; gap: 0; padding: 0 14px; font-size: 17px; text-align: center; }
+  .column-sub { font-size: 13px; }
+  .column-icon { display: none; }
+  .column-done .column-head { padding: 0 80px; }
+  .manage-link { width: 40px; }
 }
 
 /* Écran étroit (téléphone en portrait) : colonnes empilées. */
 @media (max-width: 700px) {
-  .ritual { height: auto; min-height: 100%; padding: 12px; border-width: 10px; }
+  .ritual { height: auto; min-height: 100%; }
   .columns { flex: none; flex-direction: column; }
   /* Reste visible en bas de l'écran pendant qu'on fait défiler les tâches. */
   .adventure { position: sticky; bottom: 8px; z-index: 20; gap: 8px; }
@@ -473,26 +499,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
   .adventure .stop-game { width: 80px; justify-content: center; padding: 0; font-size: 34px; }
   .adventure .stop-game span + span { display: none; }
   .columns-separator { width: auto; height: 6px; background: repeating-linear-gradient(90deg, var(--wood) 0 18px, transparent 18px 30px); }
-  .column-head { padding: 12px 80px 12px 0; justify-content: flex-start; }
-  .column-label { font-size: 22px; }
   .column-cards { flex: none; overflow: visible; }
-}
-
-/* Colonne « Fini ! » étroite : les deux langues l'une sous l'autre, pour laisser le coin aux deux boutons. */
-@container (max-width: 480px) {
-  .column-done .column-head { padding-right: 128px; }
-  .column-done .column-label {
-    display: inline-grid; grid-template-columns: auto auto; align-content: center; gap: 0 8px;
-    padding: 0 14px 0 10px; font-size: 18px; line-height: 1.2; text-align: left;
-  }
-  .column-done .column-icon { grid-row: 1 / 3; align-self: center; font-size: 22px; }
-  .column-done .column-sub { grid-column: 2; font-size: 14px; }
-  .column-done .column-dot { display: none; }
-  .column-done .manage-link { width: 60px; }
-}
-@container (max-width: 300px) {
-  .column-done .column-icon { display: none; }
-  .column-done .column-label { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 }
 
 /* ---------- Vue gestion : une feuille scotchée sur le liège ---------- */

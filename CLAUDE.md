@@ -112,8 +112,11 @@ Aucune ressource externe : polices système, sons synthétisés (Web Audio), emo
   dérivées de l'id de la tâche (`postIt`), rien en base. Étiquettes de colonnes centrées (📌 / 🏆).
 - Taille des post-it calculée (`cardLayout`, `ritual/cards.ts`) selon la place et le nombre de tâches, pour tout voir sans
   défiler quand c'est possible (115 à 264 px ; échelle CSS `--k`). Même calcul dans les deux colonnes ; « À faire » est plus large.
-- « Parents » et ⚙️ restent toujours côte à côte dans le coin en haut à droite ; si la place manque, c'est l'étiquette
-  « Fini ! » qui se réduit (deux langues l'une sous l'autre).
+- Les étiquettes « À faire » et « Fini ! » sont toujours centrées et présentées de la même façon ; si la place manque, elles
+  se réduisent ensemble. « Parents » et ⚙️ sont secondaires : petits (34 px), toujours dans le coin en haut à droite, avec
+  une zone tactile plus étroite (seule exception aux 80 px, car réservés aux adultes).
+- Marges du tableau réduites et contenu compact, pour des post-it les plus larges et les plus carrés possible. Chacun garde
+  sa hauteur, et les noms longs (plus de 30 caractères) sont écrits plus petit.
 - Emojis des tâches délavés sur une tache blanche ; avatars en couleurs adoucies ; teints de peau proposés
   pour les avatars de personnes (sur Apple, 🏽 donne des cheveux châtains).
 - Boutons doux en pastel (menthe = fini / ajouter, lavande = retour / modifier), icônes SVG à traits arrondis.
