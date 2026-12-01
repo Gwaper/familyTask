@@ -1,4 +1,4 @@
-import type { Lang } from '../../shared/types.ts';
+import type { Lang, Universe } from '../../shared/types.ts';
 
 /** Tous les textes de l'interface, en français et en espagnol. */
 export interface Bilingual {
@@ -82,15 +82,11 @@ export const t = {
   },
   ok: { fr: 'OK', es: 'OK' },
   tapDie: { fr: 'Touchez le dé !', es: '¡Tocad el dado!' },
-  bravo: {
-    fr: 'Bravo la famille ! Pastis et Mantequilla sont à la maison !',
-    es: '¡Bravo, familia! ¡Pastis y Mantequilla ya están en casa!',
-  },
-  adventure: { fr: 'Pastis et Mantequilla rentrent à la maison', es: 'Pastis y Mantequilla vuelven a casa' },
-  adventureStart: {
-    fr: 'Aidons Pastis et Mantequilla à rentrer à la maison !',
-    es: '¡Ayudemos a Pastis y Mantequilla a volver a casa!',
-  },
+  highFive: { fr: 'Tope-là !', es: '¡Choca esos cinco!' },
+  surprises: { fr: 'Surprises du coffre', es: 'Sorpresas del cofre' },
+  addSurprise: { fr: 'Ajouter une surprise', es: 'Añadir una sorpresa' },
+  newSurprise: { fr: 'Nouvelle surprise (2 ou 3 minutes)', es: 'Nueva sorpresa (2 o 3 minutos)' },
+  confirmDeleteSurprise: { fr: 'Supprimer cette surprise ?', es: '¿Eliminar esta sorpresa?' },
   funDie: { fr: 'Lancer le dé rigolo', es: 'Tirar el dado divertido' },
   funAgain: { fr: 'Revoir le défi', es: 'Ver otra vez el reto' },
   bravoStopped: { fr: 'Bravo ! On continuera une autre fois.', es: '¡Bravo! Seguiremos otro día.' },
@@ -110,6 +106,36 @@ export function ordered({ fr, es }: Bilingual, lang: Lang): { main: string; sub:
   const [main, sub] = lang === 'es' && es ? [es, fr] : [fr, es];
   return { main, sub: sub && sub !== main ? sub : '' };
 }
+
+/** Textes de chaque univers : son nom, l'annonce après le tirage, et le bravo de la fin. */
+export const UNIVERSE_TEXTS: Record<Universe, { name: Bilingual; start: Bilingual; end: Bilingual }> = {
+  cats: {
+    name: { fr: 'Pastis et Mantequilla rentrent à la maison', es: 'Pastis y Mantequilla vuelven a casa' },
+    start: { fr: 'Aidons Pastis et Mantequilla à rentrer à la maison !', es: '¡Ayudemos a Pastis y Mantequilla a volver a casa!' },
+    end: {
+      fr: 'Bravo la famille ! Pastis et Mantequilla sont à la maison !',
+      es: '¡Bravo, familia! ¡Pastis y Mantequilla ya están en casa!',
+    },
+  },
+  garden: {
+    name: { fr: 'Le jardin de la famille', es: 'El jardín de la familia' },
+    start: { fr: 'Faisons pousser des fleurs dans notre jardin !', es: '¡Hagamos crecer flores en nuestro jardín!' },
+    end: {
+      fr: 'Bravo la famille ! Un nouvel animal arrive dans le jardin !',
+      es: '¡Bravo, familia! ¡Llega un nuevo animal al jardín!',
+    },
+  },
+  chest: {
+    name: { fr: 'Le coffre à surprise', es: 'El cofre sorpresa' },
+    start: { fr: 'Ouvrons tous les cadenas du coffre !', es: '¡Abramos todos los candados del cofre!' },
+    end: { fr: 'Bravo la famille ! Le coffre est ouvert !', es: '¡Bravo, familia! ¡El cofre está abierto!' },
+  },
+  highfive: {
+    name: { fr: 'Tope-là !', es: '¡Choca esos cinco!' },
+    start: { fr: 'Une tâche finie, un tope-là !', es: '¡Tarea terminada, choca esos cinco!' },
+    end: { fr: 'Bravo la famille ! Tapez-vous tous dans les mains !', es: '¡Bravo, familia! ¡Chocad todos las manos!' },
+  },
+};
 
 /** Appelle un enfant à lancer son dé. */
 export const yourTurn = (name: string): Bilingual => ({ fr: `${name}, à toi !`, es: `¡${name}, te toca!` });

@@ -13,6 +13,8 @@ const board: Board = {
   lang: 'fr',
   mode: 'family',
   game: NO_GAME,
+  garden: { flowers: 0, animals: 0 },
+  surprises: [],
 };
 
 describe('board', () => {

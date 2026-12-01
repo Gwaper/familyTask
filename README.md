@@ -8,12 +8,13 @@ sur un écran partagé, et les enfants qui ne lisent pas peuvent l'utiliser : pi
   - un tap sur une carte choisit qui a fait la tâche ;
   - la carte se fait glisser vers « Fini ! », ou on appuie sur la grosse flèche ;
   - chaque enfant touche son dé, et ils échangent à la partie suivante ;
-  - à chaque tâche finie avec un enfant, Pastis et Mantequilla avancent vers leur maison ;
+  - chaque partie a son univers, à tour de rôle : Pastis et Mantequilla, le jardin, le coffre à surprise et le tope-là ;
+    chaque tâche finie avec un enfant fait avancer d'une étape ;
   - un dé rigolo, sur un seul post-it par partie, donne une façon amusante de faire la tâche (facultatif) ;
   - la fête démarre quand les tâches avec un enfant sont finies (« On s'arrête là » pour finir plus tôt) ;
   - 🔊 lit le nom de la tâche dans la langue tirée au sort.
 - **Session parents** (bouton « Parents ») : tirage immédiat entre adultes pour tous les types de tâches, sans effets de jeu.
-- **Vue gestion** (bouton ⚙️, ou `https://ADRESSE/gestion`) : tâches, membres, envoi de photos et remise à zéro manuelle.
+- **Vue gestion** (bouton ⚙️, ou `https://ADRESSE/gestion`) : tâches, membres, surprises du coffre, envoi de photos et remise à zéro manuelle.
 - **Remise à zéro** : chaque jour à 03:00, les tâches quotidiennes finies quittent le tableau et sont de nouveau proposées dans le choix ;
   celles « une fois par semaine », le dimanche à 03:00. Les tâches encore à faire restent sur le tableau.
 

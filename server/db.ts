@@ -1,14 +1,15 @@
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { challengesFor, nextChallenge, pickFunTask } from '../shared/challenges.ts';
+import { nextUniverse } from '../shared/session.ts';
 import { drawAssignments } from '../shared/draw.ts';
 import {
-  NO_GAME, type Board, type Frequency, type Game, type Lang, type Member, type MemberInput, type MemberFields,
+  NO_GAME, type Garden, type Surprise, type SurpriseFields, type SurpriseInput, type Board, type Frequency, type Game, type Lang, type Member, type MemberInput, type MemberFields,
   type MemberRole, type Mode, type Task, type TaskCrew, type TaskFields, type TaskInput,
 } from '../shared/types.ts';
 
 export type Db = DatabaseSync;
 type Row = Record<string, SQLOutputValue>;
-export type OrderedTable = 'tasks' | 'members';
+export type OrderedTable = 'tasks' | 'members' | 'surprises';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS members (
@@ -36,6 +37,13 @@ CREATE TABLE IF NOT EXISTS task_members (
   member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   PRIMARY KEY (task_id, member_id)
 );
+CREATE TABLE IF NOT EXISTS surprises (
+  id INTEGER PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_es TEXT NOT NULL DEFAULT '',
+  icon TEXT NOT NULL,
+  position INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -55,6 +63,7 @@ export function openDb(file: string): Db {
     db.exec("UPDATE tasks SET frequency = 'daily' WHERE recurring = 1");
   }
   if (!getMeta(db, 'seeded')) seed(db);
+  if (!getMeta(db, 'surprises_seeded')) seedSurprises(db);
   return db;
 }
 
@@ -77,6 +86,19 @@ function seed(db: Db): void {
     createTask(db, { nameFr: 'Ranger les jouets', nameEs: 'Recoger los juguetes', icon: '🧸', frequency: 'daily' });
     createTask(db, { nameFr: 'Ranger les livres', nameEs: 'Recoger los libros', icon: '📚', frequency: 'daily' });
     setMeta(db, 'seeded', '1');
+  });
+}
+
+/** Surprises de départ, ajoutées une seule fois : on ne recrée rien si la famille les supprime ensuite. */
+function seedSurprises(db: Db): void {
+  transaction(db, () => {
+    createSurprise(db, { nameFr: 'Danser sur une chanson', nameEs: 'Bailar una canción', icon: '💃' });
+    createSurprise(db, { nameFr: 'Faire un câlin géant', nameEs: 'Darse un abrazo gigante', icon: '🤗' });
+    createSurprise(db, { nameFr: 'Lire une histoire courte', nameEs: 'Leer un cuento corto', icon: '📖' });
+    createSurprise(db, { nameFr: 'Faire des bulles de savon', nameEs: 'Hacer pompas de jabón', icon: '🫧' });
+    createSurprise(db, { nameFr: 'Imiter des animaux', nameEs: 'Imitar animales', icon: '🦁' });
+    createSurprise(db, { nameFr: 'Prendre une photo rigolote', nameEs: 'Hacerse una foto divertida', icon: '📸' });
+    setMeta(db, 'surprises_seeded', '1');
   });
 }
 
@@ -129,6 +151,14 @@ const toTask = (r: Row, memberIds: number[]): Task => ({
   memberIds,
 });
 
+const toSurprise = (r: Row): Surprise => ({
+  id: Number(r.id),
+  nameFr: String(r.name_fr),
+  nameEs: String(r.name_es),
+  icon: String(r.icon),
+  position: Number(r.position),
+});
+
 export function getBoard(db: Db): Board {
   const members = db.prepare('SELECT * FROM members ORDER BY position, id').all().map(toMember);
   const links = db.prepare(
@@ -144,6 +174,8 @@ export function getBoard(db: Db): Board {
     lang: getMeta(db, 'lang') === 'es' ? 'es' : 'fr',
     mode: getMeta(db, 'mode') === 'parents' ? 'parents' : 'family',
     game: getGame(db),
+    garden: JSON.parse(getMeta(db, 'garden') ?? '{"flowers":0,"animals":0}') as Garden, // écrit par setGarden
+    surprises: db.prepare('SELECT * FROM surprises ORDER BY position, id').all().map(toSurprise),
   };
 }
 
@@ -153,7 +185,8 @@ function getGame(db: Db): Game {
   return saved === undefined ? NO_GAME : { ...NO_GAME, ...(JSON.parse(saved) as Partial<Game>) };
 }
 
-const setGame = (db: Db, game: Game): void => setMeta(db, 'game', JSON.stringify(game));
+export const setGame = (db: Db, game: Game): void => setMeta(db, 'game', JSON.stringify(game));
+export const setGarden = (db: Db, garden: Garden): void => setMeta(db, 'garden', JSON.stringify(garden));
 
 /** Arrête la partie en cours ; ses tâches restent sur le tableau. */
 export const stopGame = (db: Db): void => setGame(db, { ...getGame(db), stopped: true });
@@ -225,6 +258,20 @@ export function updateMember(db: Db, id: number, patch: Partial<MemberFields>): 
   return true;
 }
 
+export function createSurprise(db: Db, input: SurpriseInput): number {
+  const result = db.prepare('INSERT INTO surprises (name_fr, name_es, icon, position) VALUES (?, ?, ?, ?)')
+    .run(input.nameFr, input.nameEs ?? '', input.icon, nextPosition(db, 'surprises'));
+  return Number(result.lastInsertRowid);
+}
+
+export function updateSurprise(db: Db, id: number, patch: Partial<SurpriseFields>): boolean {
+  const current = getBoard(db).surprises.find((s) => s.id === id);
+  if (!current) return false;
+  const next = { ...current, ...patch };
+  db.prepare('UPDATE surprises SET name_fr = ?, name_es = ?, icon = ? WHERE id = ?').run(next.nameFr, next.nameEs, next.icon, id);
+  return true;
+}
+
 /** Supprime une ligne ; les attributions liées disparaissent par ON DELETE CASCADE. */
 export function deleteRow(db: Db, table: OrderedTable, id: number): boolean {
   return Number(db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id).changes) > 0;
@@ -251,7 +298,8 @@ export function startSession(db: Db, mode: Mode, ids: number[], lang?: Lang): Ma
     if (mode === 'family') {
       const taskId = pickFunTask(getBoard(db).tasks, ids);
       const fun = taskId === null ? null : { taskId, challenge: null };
-      setGame(db, { count: getGame(db).count + 1, taskIds: ids, stopped: false, fun });
+      const last = getGame(db);
+      setGame(db, { ...NO_GAME, count: last.count + 1, taskIds: ids, fun, universe: nextUniverse(last) });
     } else {
       stopGame(db);
     }

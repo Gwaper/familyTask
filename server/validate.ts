@@ -1,4 +1,4 @@
-import { FREQUENCIES, MEMBER_ROLES, MODES, TASK_CREWS, type Mode, type MemberFields, type TaskFields } from '../shared/types.ts';
+import { FREQUENCIES, MEMBER_ROLES, MODES, TASK_CREWS, type Mode, type MemberFields, type SurpriseFields, type TaskFields } from '../shared/types.ts';
 
 type FieldKind = 'string' | 'boolean' | 'id';
 type Spec<T> = { [K in keyof T]: FieldKind };
@@ -32,6 +32,8 @@ const TASK_SPEC: Spec<TaskFields> = {
 };
 const MEMBER_SPEC: Spec<MemberFields> = { name: 'string', color: 'string', avatar: 'string', role: 'string' };
 
+const SURPRISE_SPEC: Spec<SurpriseFields> = { nameFr: 'string', nameEs: 'string', icon: 'string' };
+
 /** Un champ obligatoire fourni doit être non vide (ex. on ne peut pas vider le nom français). */
 const requiredNotEmpty = <T>(fields: Partial<T> | null, keys: (keyof T)[], creating: boolean): Partial<T> | null =>
   fields && keys.every((k) => (fields[k] === undefined ? !creating : fields[k] !== '')) ? fields : null;
@@ -48,6 +50,9 @@ export const readTask = (body: unknown, creating: boolean) =>
 
 export const readMember = (body: unknown, creating: boolean) =>
   oneOf(requiredNotEmpty(readFields(body, MEMBER_SPEC), ['name', 'color', 'avatar'], creating), 'role', MEMBER_ROLES);
+
+export const readSurprise = (body: unknown, creating: boolean) =>
+  requiredNotEmpty(readFields(body, SURPRISE_SPEC), ['nameFr', 'icon'], creating);
 
 /** Lit une liste d'ids entiers sous la clé donnée, ou null. */
 export function readIds(body: unknown, key: string): number[] | null {

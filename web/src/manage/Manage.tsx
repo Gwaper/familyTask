@@ -9,6 +9,7 @@ import type { Mutate } from '../useBoard.ts';
 import { ManagedList } from './ManagedList.tsx';
 import { MemberForm } from './MemberForm.tsx';
 import { CREW_CHOICES, FREQUENCY_CHOICES, ROLE_CHOICES, type Choice } from './roles.ts';
+import { SurpriseForm } from './SurpriseForm.tsx';
 import { TaskForm } from './TaskForm.tsx';
 
 /** Pastille colorée selon la catégorie (qui peut faire la tâche, fréquence, rôle). */
@@ -100,6 +101,31 @@ export function Manage({ board, mutate }: { board: Board; mutate: Mutate }) {
             />
           )}
           onDelete={(id) => run(() => api.remove('members', id))}
+        />
+
+        <ManagedList
+          tone="surprises"
+          title={t.surprises}
+          addLabel={t.addSurprise}
+          confirmDelete={t.confirmDeleteSurprise}
+          items={board.surprises}
+          renderItem={(surprise) => (
+            <>
+              <PictureView value={surprise.icon} size={48} />
+              <span className="manage-names">
+                <strong>{surprise.nameFr}</strong>
+                {surprise.nameEs && <span>{surprise.nameEs}</span>}
+              </span>
+            </>
+          )}
+          renderForm={(surprise, close) => (
+            <SurpriseForm
+              surprise={surprise}
+              onCancel={close}
+              onSave={(input) => run(() => (surprise ? api.updateSurprise(surprise.id, input) : api.createSurprise(input)), close)}
+            />
+          )}
+          onDelete={(id) => run(() => api.remove('surprises', id))}
         />
 
         <footer className="sheet-footer">
