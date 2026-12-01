@@ -1,13 +1,15 @@
 # Tâches de la famille / Tareas de la familia
 
 Tableau de tâches familial à 2 colonnes, « À faire / Por hacer » et « Fini ! / ¡Terminado! ». Il sert de rituel quotidien
-sur un écran partagé, et les enfants qui ne lisent pas peuvent l'utiliser : pictogrammes, avatars et lecture à voix haute en espagnol.
+sur un écran partagé, et les enfants qui ne lisent pas peuvent l'utiliser : pictogrammes, avatars et lecture à voix haute en français ou en espagnol.
 
 - **Vue rituel** (par défaut) :
   - le dé 🎲 ouvre le choix des tâches, puis les dés répartissent celles choisies ;
   - un tap sur une carte choisit qui a fait la tâche ;
   - la carte se fait glisser vers « Fini ! », ou on appuie sur la grosse flèche ;
-  - 🔊 lit le nom de la tâche en espagnol.
+  - chaque enfant touche son dé, et ils échangent à la partie suivante ;
+  - la fête démarre quand les tâches avec un enfant sont finies (« On s'arrête là » pour finir plus tôt) ;
+  - 🔊 lit le nom de la tâche dans la langue tirée au sort.
 - **Session parents** (bouton « Parents ») : tirage immédiat entre adultes pour tous les types de tâches, sans effets de jeu.
 - **Vue gestion** (bouton ⚙️, ou `https://ADRESSE/gestion`) : tâches, membres, envoi de photos et remise à zéro manuelle.
 - **Remise à zéro** : chaque jour à 03:00, les tâches quotidiennes finies quittent le tableau et sont de nouveau proposées dans le choix ;
@@ -144,10 +146,11 @@ Conseil : des images carrées.
 
 ---
 
-## 7. Installer une voix espagnole
+## 7. Installer les voix française et espagnole
 
-Le haut-parleur 🔊 lit le nom en **espagnol** avec une voix `es-ES` (sinon une autre voix espagnole).
-Sans voix espagnole, il lit le nom en français. Sans aucune voix, l'icône est masquée.
+L'app parle dans la **langue tirée au sort**, de préférence avec une voix `fr-FR` ou `es-ES` (sinon une autre voix de cette langue).
+Si la voix ou le nom manque dans cette langue, elle utilise l'autre quand c'est possible. Sans aucune voix, l'icône 🔊 est masquée.
+Les étapes ci-dessous installent la voix espagnole ; pour la voix française, choisir **Français (France)** à la place.
 
 ### Android
 

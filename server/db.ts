@@ -1,6 +1,9 @@
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { drawAssignments } from '../shared/draw.ts';
-import type { Board, Frequency, Lang, Member, MemberInput, MemberFields, MemberRole, Mode, Task, TaskCrew, TaskFields, TaskInput } from '../shared/types.ts';
+import {
+  NO_GAME, type Board, type Frequency, type Game, type Lang, type Member, type MemberInput, type MemberFields,
+  type MemberRole, type Mode, type Task, type TaskCrew, type TaskFields, type TaskInput,
+} from '../shared/types.ts';
 
 export type Db = DatabaseSync;
 type Row = Record<string, SQLOutputValue>;
@@ -139,8 +142,19 @@ export function getBoard(db: Db): Board {
     tasks,
     lang: getMeta(db, 'lang') === 'es' ? 'es' : 'fr',
     mode: getMeta(db, 'mode') === 'parents' ? 'parents' : 'family',
+    game: getGame(db),
   };
 }
+
+function getGame(db: Db): Game {
+  const saved = getMeta(db, 'game');
+  return saved === undefined ? NO_GAME : (JSON.parse(saved) as Game); // écrit uniquement par setGame
+}
+
+const setGame = (db: Db, game: Game): void => setMeta(db, 'game', JSON.stringify(game));
+
+/** Arrête la partie en cours ; ses tâches restent sur le tableau. */
+export const stopGame = (db: Db): void => setGame(db, { ...getGame(db), stopped: true });
 
 // ---------- écriture ----------
 
@@ -212,6 +226,8 @@ export function startSession(db: Db, mode: Mode, ids: number[], lang?: Lang): Ma
     for (const id of ids) pick.run(id);
     setMeta(db, 'mode', mode);
     if (lang) setMeta(db, 'lang', lang);
+    if (mode === 'family') setGame(db, { count: getGame(db).count + 1, taskIds: ids, stopped: false });
+    else stopGame(db);
     const assignments = drawAssignments(getBoard(db), ids, mode);
     assignments.forEach((memberIds, taskId) => replaceTaskMembers(db, taskId, memberIds));
     return assignments;

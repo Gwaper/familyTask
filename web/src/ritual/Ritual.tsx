@@ -5,14 +5,15 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { drawAssignments } from '../../../shared/draw.ts';
-import { pickTasks } from '../../../shared/session.ts';
-import type { Board, Lang, Mode, Task } from '../../../shared/types.ts';
+import { diceRollers, isPlaying, pickTasks } from '../../../shared/session.ts';
+import type { Board, Lang, Member, Mode, Task } from '../../../shared/types.ts';
 import { api } from '../api.ts';
-import { allDone, assignedMembers, patchTask, toggleId } from '../board.ts';
-import { launchConfetti, playAllDoneSound, playDoneSound } from '../celebrate.ts';
+import { assignedMembers, patchTask, toggleId } from '../board.ts';
+import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound } from '../celebrate.ts';
 import { participants } from './dice.ts';
 import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
-import { both, ordered, t } from '../i18n.ts';
+import { Party, PARTY_TEXT, type PartyKind } from './Party.tsx';
+import { both, ordered, t, yourTurn } from '../i18n.ts';
 import { say } from '../speech.ts';
 import { TaskChooser } from '../session/TaskChooser.tsx';
 import type { Mutate } from '../useBoard.ts';
@@ -48,6 +49,10 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const [choosing, setChoosing] = useState<Mode | null>(null);
   /** Tâches tirées au sort pendant l'animation. */
   const [rolledIds, setRolledIds] = useState<number[]>([]);
+  const [rollers, setRollers] = useState<[Member | undefined, Member | undefined]>([undefined, undefined]);
+  /** Reprend le tirage quand le deuxième dé est touché. */
+  const secondRoll = useRef<(() => void) | null>(null);
+  const [party, setParty] = useState<PartyKind | null>(null);
   const [phase, setPhase] = useState<RollPhase | null>(null);
   /** Langue sortie au premier dé, affichée avant que le tableau ne soit rechargé. */
   const [rolledLang, setRolledLang] = useState<Lang | null>(null);
@@ -76,25 +81,57 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     if (!done) return setCelebrated(null);
 
     setCelebrated(task.id);
-    if (allDone(patchTask(board, task.id, { done }).tasks.filter((other) => other.picked))) {
+    // La dernière tâche avec un enfant de la partie vient d'être finie : c'est la fête.
+    if (isPlaying(board) && !isPlaying(patchTask(board, task.id, { done }))) return celebrate('finished');
+    playDoneSound();
+    if (task.memberIds.length === 0) {
+      setPicker({ taskId: task.id, ask: true });
+      say(t.whoDidIt, lang);
+    }
+  }
+
+  function celebrate(kind: PartyKind) {
+    setParty(kind);
+    if (kind === 'finished') {
       playAllDoneSound();
       launchConfetti();
     } else {
       playDoneSound();
+      burstConfetti(window.innerWidth / 2, window.innerHeight / 2);
     }
-    if (task.memberIds.length === 0) {
-      setPicker({ taskId: task.id, ask: true });
-      say(t.whoDidIt);
-    }
+    say(PARTY_TEXT[kind], lang);
+  }
+
+  function stopGame() {
+    if (!confirm(both(t.confirmStop))) return;
+    void mutate(api.stopGame, (b) => ({ ...b, game: { ...b.game, stopped: true } }));
+    celebrate('stopped');
+  }
+
+  function callRoller(roller: Member | undefined, spoken: Lang) {
+    say(roller ? yourTurn(roller.name) : t.tapDie, spoken);
+  }
+
+  /** Pose les deux dés : rien n'est tiré au sort tant que le premier enfant n'a pas touché le sien. */
+  function prepareDice(ids: number[]) {
+    const next = diceRollers(board.members, board.game.count);
+    setRolledIds(ids);
+    setRollers(next);
+    setPhase('langReady');
+    callRoller(next[0], lang);
+  }
+
+  function rollDie() {
+    if (phase === 'langReady') drawTasks(rolledIds);
+    else secondRoll.current?.();
   }
 
   /**
    * Les deux tirages sont faits par le serveur en un appel ; l'écran les montre l'un après l'autre :
-   * le dé de la langue tourne puis s'arrête, puis celui des tâches. Polling suspendu pendant ce temps.
+   * le dé de la langue tourne puis s'arrête, puis celui des tâches, quand le deuxième enfant le touche.
+   * Polling suspendu pendant ce temps, pour ne pas dévoiler la répartition.
    */
   function drawTasks(ids: number[]) {
-    if (phase) return;
-    setRolledIds(ids);
     setPaused(true);
     setPhase('lang');
     void mutate(async () => {
@@ -102,6 +139,10 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       setRolledLang(result.lang);
       setPhase('langDone');
       await wait(LANDED_MS);
+      setPhase('tasksReady');
+      callRoller(rollers[1], result.lang);
+      await new Promise<void>((resolve) => { secondRoll.current = resolve; });
+      secondRoll.current = null;
       setPhase('tasks');
       await wait(TASKS_ROLL_MS);
       setPreview(new Map(result.assignments));
@@ -117,7 +158,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
 
   function startSession(mode: Mode, ids: number[]) {
     setChoosing(null);
-    if (mode === 'family') drawTasks(ids);
+    if (mode === 'family') prepareDice(ids);
     else void mutate(() => api.draw('parents', ids));
   }
 
@@ -200,6 +241,12 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         {kind === 'todo' && tasks.length === 0 && onBoard.length > 0 && (
           <div className="all-done" aria-hidden="true">🎉</div>
         )}
+        {kind === 'todo' && isPlaying(board) && phase === null && (
+          <button className="stop-game" onClick={stopGame}>
+            <span aria-hidden="true">👋</span> {ordered(t.stopHere, lang).main}
+            <small>{ordered(t.stopHere, lang).sub}</small>
+          </button>
+        )}
       </Column>
     );
   };
@@ -208,7 +255,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const pickerTask = picker ? findTask(picker.taskId) : undefined;
 
   return (
-    <main className={['ritual', phase && 'rolling', phase === 'tasks' && 'rolling-tasks'].filter(Boolean).join(' ')}>
+    <main className={['ritual', (phase === 'lang' || phase === 'tasks') && 'rolling', phase === 'tasks' && 'rolling-tasks'].filter(Boolean).join(' ')}>
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={endDrag}>
         <div className="columns">
           {renderColumn('todo')}
@@ -223,7 +270,17 @@ export function Ritual({ board, mutate, setPaused }: Props) {
           )}
         </DragOverlay>
       </DndContext>
-      {phase && <DiceRoll phase={phase} lang={lang} members={participants(board, rolledIds)} />}
+      {phase && (
+        <DiceRoll
+          phase={phase}
+          lang={lang}
+          members={participants(board, rolledIds)}
+          rollers={rollers}
+          onRoll={rollDie}
+          onCancel={() => setPhase(null)}
+        />
+      )}
+      {party && <Party kind={party} members={board.members} lang={lang} onClose={() => setParty(null)} />}
       {choosing && (
         <TaskChooser
           board={board}

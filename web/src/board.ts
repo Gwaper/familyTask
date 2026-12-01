@@ -10,8 +10,6 @@ export const patchTask = (board: Board, id: number, patch: Partial<Task>): Board
 export const toggleId = (ids: number[], id: number): number[] =>
   ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 
-export const allDone = (tasks: Task[]): boolean => tasks.length > 0 && tasks.every((task) => task.done);
-
 /** Membres attribués à une tâche, dans l'ordre d'affichage des membres. */
 export const assignedMembers = (board: Board, task: Task): Member[] =>
   board.members.filter((member) => task.memberIds.includes(member.id));

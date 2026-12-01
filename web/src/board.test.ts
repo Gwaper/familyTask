@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Task } from '../../shared/types.ts';
-import { allDone, assignedMembers, moveItem, patchTask, toggleId } from './board.ts';
+import { NO_GAME, type Board, type Task } from '../../shared/types.ts';
+import { assignedMembers, moveItem, patchTask, toggleId } from './board.ts';
 
 const task = (id: number, done: boolean, memberIds: number[] = []): Task =>
   ({ id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew: 'adult', sameAs: null, picked: true, position: id, memberIds });
@@ -12,6 +12,7 @@ const board: Board = {
   tasks: [task(1, false, [2, 1]), task(2, true)],
   lang: 'fr',
   mode: 'family',
+  game: NO_GAME,
 };
 
 describe('board', () => {
@@ -24,12 +25,6 @@ describe('board', () => {
   it('toggleId ajoute ou retire (attribution multiple)', () => {
     expect(toggleId([1], 2)).toEqual([1, 2]);
     expect(toggleId([1, 2], 1)).toEqual([2]);
-  });
-
-  it('allDone', () => {
-    expect(allDone(board.tasks)).toBe(false);
-    expect(allDone(patchTask(board, 1, { done: true }).tasks)).toBe(true);
-    expect(allDone([])).toBe(false);
   });
 
   it('assignedMembers suit l’ordre des membres', () => {

@@ -9,6 +9,17 @@ export type Lang = (typeof LANGS)[number];
 export const MODES = ['family', 'parents'] as const;
 export type Mode = (typeof MODES)[number];
 
+/** Dernière partie en famille. */
+export interface Game {
+  /** Nombre de parties lancées : décide quel enfant lance quel dé à la prochaine. */
+  count: number;
+  /** Tâches choisies pour cette partie (celles restées d'une partie précédente n'en font pas partie). */
+  taskIds: number[];
+  /** Arrêtée avant la fin (« On s'arrête là »), ou remplacée par une session parents. */
+  stopped: boolean;
+}
+export const NO_GAME: Game = { count: 0, taskIds: [], stopped: false };
+
 export const MEMBER_ROLES = ['adult', 'child'] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 
@@ -59,6 +70,7 @@ export interface Board {
   /** Tirée au sort par le premier dé ; 'fr' tant qu'aucun tirage n'a eu lieu. */
   lang: Lang;
   mode: Mode;
+  game: Game;
 }
 
 export type MemberFields = Pick<Member, 'name' | 'color' | 'avatar' | 'role'>;
