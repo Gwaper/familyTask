@@ -57,7 +57,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
 
 .column-todo { flex-grow: 4; }
 .column-done { flex-grow: 3; }
-.column { flex-shrink: 1; flex-basis: 0%; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; transition: background 0.15s, box-shadow 0.15s; }
+.column { flex-shrink: 1; flex-basis: 0%; container-type: inline-size; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; transition: background 0.15s, box-shadow 0.15s; }
 .column-over { background: rgba(255, 250, 235, 0.18); box-shadow: 0 0 0 4px rgba(255, 250, 235, 0.6); }
 
 /* Étiquette centrée ; le dé (ou la roue de gestion) est posé à droite. */
@@ -72,9 +72,10 @@ img.picture { object-fit: cover; border-radius: 18%; }
 .column-done .column-main { color: var(--done-ink); }
 .column-sub { font-weight: 500; color: #5b6170; }
 .column-action { position: absolute; right: 0; top: 0; display: flex; }
-/* Deux boutons (parents, gestion) : à droite de l'étiquette, ou dessous s'il n'y a pas la place. */
-.column-done .column-head { flex-wrap: wrap; row-gap: 16px; justify-content: space-between; padding: 12px 0 12px 8px; }
-.column-done .column-action { position: static; margin: -12px 0 -12px auto; }
+/* Deux boutons (parents, gestion), toujours dans le coin en haut à droite : c'est l'étiquette qui s'adapte. */
+.column .column-head { min-height: 80px; align-items: center; }
+.column-done .column-head { justify-content: flex-start; padding-left: 8px; padding-right: 168px; }
+.column-main, .column-sub { white-space: nowrap; }
 
 .draw-button, .manage-link {
   width: 80px; height: 80px; border: none; padding: 0; background: transparent;
@@ -451,7 +452,6 @@ img.picture { object-fit: cover; border-radius: 18%; }
   .card .card-fun { right: -4px; }
   .column-head { padding: 8px 80px 8px 0; }
   .column-label { min-height: 48px; gap: 8px; padding: 0 16px 0 12px; font-size: 19px; }
-  .column-main, .column-sub { white-space: nowrap; }
   .column-icon { font-size: 22px; }
 }
 
@@ -476,7 +476,23 @@ img.picture { object-fit: cover; border-radius: 18%; }
   .column-head { padding: 12px 80px 12px 0; justify-content: flex-start; }
   .column-label { font-size: 22px; }
   .column-cards { flex: none; overflow: visible; }
+}
 
+/* Colonne « Fini ! » étroite : les deux langues l'une sous l'autre, pour laisser le coin aux deux boutons. */
+@container (max-width: 480px) {
+  .column-done .column-head { padding-right: 128px; }
+  .column-done .column-label {
+    display: inline-grid; grid-template-columns: auto auto; align-content: center; gap: 0 8px;
+    padding: 0 14px 0 10px; font-size: 18px; line-height: 1.2; text-align: left;
+  }
+  .column-done .column-icon { grid-row: 1 / 3; align-self: center; font-size: 22px; }
+  .column-done .column-sub { grid-column: 2; font-size: 14px; }
+  .column-done .column-dot { display: none; }
+  .column-done .manage-link { width: 60px; }
+}
+@container (max-width: 300px) {
+  .column-done .column-icon { display: none; }
+  .column-done .column-label { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 }
 
 /* ---------- Vue gestion : une feuille scotchée sur le liège ---------- */
