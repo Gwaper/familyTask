@@ -19,6 +19,8 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Fréquences : de temps en temps (`once`, jamais remise à zéro), tous les jours, une fois par semaine (remise à zéro le dimanche à `RESET_TIME`).
 - Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même si elle n'est pas choisie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
 - Les 13 tâches de la famille (`server/familyTasks.ts`) sont importées par lots, une seule fois chacun, au démarrage du serveur (`meta.family_tasks` = nombre de lots importés ; nouvelle tâche = nouveau lot) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
+- Réglages « Qui peut la faire ? » choisis par la famille (`applyFamilyCrews`, `meta.family_crews`) : appliqués une seule fois au démarrage, après l'import, et seulement aux tâches encore sur « Un adulte ».
+- Les prénoms des enfants ne sont jamais écrits dans le dépôt (public) : ils viennent de ⚙️.
 - Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Un dé par enfant (`diceRollers`) : chaque dé attend que l'enfant affiché au-dessus (appelé par son prénom à voix haute) le touche. Les enfants échangent leurs dés à chaque partie (`meta.game.count`) ; un enfant seul lance les deux. Le serveur fait les deux tirages au premier lancer ; « Annuler » n'est possible qu'avant.
 - Fin de partie (`isPlaying`, `ritual/Party.tsx`) : la fête démarre quand les tâches avec un enfant choisies pour cette partie sont finies. Les tâches d'adulte et celles restées d'une partie précédente ne comptent pas. « On s'arrête là » (avec confirmation) lance une petite fête ; les tâches restantes sont gardées. Une session parents arrête aussi la partie, sans toucher à l'ordre des enfants.
@@ -64,7 +66,7 @@ members(id, name, color, avatar, role 'adult'|'child' DEFAULT 'adult', position)
 tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|'weekly' DEFAULT 'once', crew 'adult'|'child_adult'|'child' DEFAULT 'adult',
       same_as → tasks SET NULL, picked 0/1, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
-meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = nombre de lots importés, 'mode' = 'family' | 'parents',
+meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = nombre de lots importés, 'family_crews' = '1', 'mode' = 'family' | 'parents',
                       -- 'game' = JSON { count, taskIds, stopped }
 ```
 Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`). L'ancienne colonne `recurring` (0/1) est convertie
@@ -95,6 +97,8 @@ Aucune ressource externe : polices système, sons synthétisés (Web Audio), emo
 ## Design
 - Tableau en liège encadré de bois. Tâches = post-it carrés penchés avec un scotch ; couleur et inclinaison
   dérivées de l'id de la tâche (`postIt`), rien en base. Étiquettes de colonnes centrées (📌 / 🏆).
+- Taille des post-it calculée (`cardLayout`, `ritual/cards.ts`) selon la place et le nombre de tâches, pour tout voir sans
+  défiler quand c'est possible (115 à 264 px ; échelle CSS `--k`). Même calcul dans les deux colonnes ; « À faire » est plus large.
 - Emojis des tâches délavés sur une tache blanche ; avatars en couleurs adoucies ; teints de peau proposés
   pour les avatars de personnes (sur Apple, 🏽 donne des cheveux châtains).
 - Boutons doux en pastel (menthe = fini / ajouter, lavande = retour / modifier), icônes SVG à traits arrondis.

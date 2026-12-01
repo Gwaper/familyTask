@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MANAGE_PATH } from '../routes.ts';
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
@@ -44,6 +44,8 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const [picker, setPicker] = useState<{ taskId: number; ask: boolean } | null>(null);
   const [celebrated, setCelebrated] = useState<number | null>(null);
   const [draggedId, setDraggedId] = useState<number | null>(null);
+  /** Échelle des post-it de la colonne d'origine, pour la copie qui suit le doigt. */
+  const [dragScale, setDragScale] = useState('1');
   const lastDragEnd = useRef(0);
   /** Choix des tâches ouvert, pour une partie en famille ou une session parents. */
   const [choosing, setChoosing] = useState<Mode | null>(null);
@@ -183,6 +185,8 @@ export function Ritual({ board, mutate, setPaused }: Props) {
 
   function onDragStart(event: DragStartEvent) {
     setDraggedId(Number(event.active.id));
+    const target = event.activatorEvent.target;
+    if (target instanceof Element) setDragScale(getComputedStyle(target).getPropertyValue('--k') || '1');
     setPaused(true);
   }
 
@@ -198,6 +202,13 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       <Column
         kind={kind}
         lang={lang}
+        count={onBoard.length}
+        footer={kind === 'todo' && isPlaying(board) && phase === null && (
+          <button className="stop-game" onClick={stopGame}>
+            <span aria-hidden="true">👋</span> {ordered(t.stopHere, lang).main}
+            <small>{ordered(t.stopHere, lang).sub}</small>
+          </button>
+        )}
         action={kind === 'todo' ? (
           <button className="draw-button" onClick={() => setChoosing('family')} disabled={phase !== null} aria-label={both(t.draw)} title={both(t.draw)}>
             <span className="die"><DieIcon /></span>
@@ -241,12 +252,6 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         {kind === 'todo' && tasks.length === 0 && onBoard.length > 0 && (
           <div className="all-done" aria-hidden="true">🎉</div>
         )}
-        {kind === 'todo' && isPlaying(board) && phase === null && (
-          <button className="stop-game" onClick={stopGame}>
-            <span aria-hidden="true">👋</span> {ordered(t.stopHere, lang).main}
-            <small>{ordered(t.stopHere, lang).sub}</small>
-          </button>
-        )}
       </Column>
     );
   };
@@ -264,7 +269,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         </div>
         <DragOverlay>
           {dragged && (
-            <div className={dragged.done ? 'card card-done card-overlay' : 'card card-overlay'} style={postItStyle(dragged.id)}>
+            <div className={dragged.done ? 'card card-done card-overlay' : 'card card-overlay'} style={{ ...postItStyle(dragged.id), '--k': dragScale } as CSSProperties}>
               <CardContent task={dragged} members={assignedMembers(board, dragged)} lang={lang} onOpen={() => {}} onMove={() => {}} />
             </div>
           )}

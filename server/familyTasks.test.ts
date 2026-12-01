@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTask, deleteRow, getBoard, getMeta, openDb, setMeta, setTaskMembers, updateTask, type Db } from './db.ts';
-import { FAMILY_TASK_BATCHES, importFamilyTasks } from './familyTasks.ts';
+import { applyFamilyCrews, FAMILY_TASK_BATCHES, importFamilyTasks } from './familyTasks.ts';
 
 describe('importFamilyTasks', () => {
   let db: Db;
@@ -49,5 +49,24 @@ describe('importFamilyTasks', () => {
     deleteRow(db, 'tasks', find('Laver le sol')?.id ?? 0);
     expect(importFamilyTasks(db)).toBe(0);
     expect(find('Laver le sol')).toBeUndefined();
+  });
+});
+
+describe('applyFamilyCrews', () => {
+  it('applique les réglages choisis une seule fois, sans écraser un autre choix', () => {
+    const db = openDb(':memory:');
+    importFamilyTasks(db);
+    const find = (name: string) => getBoard(db).tasks.find((t) => t.nameFr === name);
+    updateTask(db, find('Ranger les livres')?.id ?? 0, { crew: 'child_adult' });
+
+    expect(applyFamilyCrews(db)).toBe(2);
+    expect(find('Ranger les jouets')?.crew).toBe('child');
+    expect(find('Lancer / étendre une lessive')?.crew).toBe('child_adult');
+    expect(find('Ranger les livres')?.crew).toBe('child_adult');
+    expect(find('Laver le sol')?.crew).toBe('adult');
+
+    updateTask(db, find('Ranger les jouets')?.id ?? 0, { crew: 'adult' });
+    expect(applyFamilyCrews(db)).toBe(0);
+    expect(find('Ranger les jouets')?.crew).toBe('adult');
   });
 });

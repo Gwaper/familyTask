@@ -54,7 +54,9 @@ img.picture { object-fit: cover; border-radius: 18%; }
   background: repeating-linear-gradient(var(--wood) 0 18px, transparent 18px 30px);
 }
 
-.column { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; transition: background 0.15s, box-shadow 0.15s; }
+.column-todo { flex-grow: 4; }
+.column-done { flex-grow: 3; }
+.column { flex-shrink: 1; flex-basis: 0%; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; transition: background 0.15s, box-shadow 0.15s; }
 .column-over { background: rgba(255, 250, 235, 0.18); box-shadow: 0 0 0 4px rgba(255, 250, 235, 0.6); }
 
 /* Étiquette centrée ; le dé (ou la roue de gestion) est posé à droite. */
@@ -101,8 +103,9 @@ img.picture { object-fit: cover; border-radius: 18%; }
 @keyframes hop { to { transform: translateY(-8px) scale(1.08); } }
 
 .column-cards {
-  flex: 1; overflow-y: auto; padding: 22px 12px 28px;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-content: start; gap: 28px 24px;
+  /* Colonnes et échelle --k calculées par cardLayout() pour que tout tienne sans défiler. */
+  flex: 1; min-height: 0; overflow-y: auto; padding: 18px 12px 14px;
+  display: grid; align-content: start; justify-content: center; gap: 22px 16px;
 }
 
 /* Post-it carré : --paper, --tilt et --tape viennent de postIt(). `rotate` reste indépendant
@@ -126,18 +129,23 @@ img.picture { object-fit: cover; border-radius: 18%; }
 
 /* Même case que le contenu : le post-it est au moins carré, et s'allonge seulement si le nom est très long. */
 .card::after { content: ''; grid-area: 1 / 1; padding-top: 100%; pointer-events: none; }
-.card-main { grid-area: 1 / 1; display: flex; flex-direction: column; padding: 22px 6px 4px 14px; text-align: center; }
-.card-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding-top: 18px; }
+.card-main {
+  grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; text-align: center;
+  padding: calc(18px * var(--k, 1)) 8px 4px;
+}
+.card-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding-top: calc(10px * var(--k, 1)); }
 /* Icône de la tâche délavée : couleurs adoucies, posée sur une tache blanche irrégulière. */
 .card-icon {
+  zoom: var(--k, 1);
   width: 96px; height: 96px; flex: none; display: grid; place-items: center;
   border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%; background: rgba(255, 255, 255, 0.55);
 }
 .card-icon .picture { filter: saturate(0.55) contrast(0.95) brightness(1.05); }
-.name-main { font-size: 22px; font-weight: 650; letter-spacing: -0.3px; line-height: 1.15; }
-.name-sub { font-size: 18px; color: #4b5160; line-height: 1.15; }
-.card-foot { display: flex; align-items: center; justify-content: space-between; }
-.card-avatars { display: flex; align-items: center; }
+.name-main { overflow-wrap: anywhere; font-size: calc(10px + 12px * var(--k, 1)); font-weight: 650; letter-spacing: -0.3px; line-height: 1.15; }
+.name-sub { font-size: calc(9px + 9px * var(--k, 1)); color: #4b5160; line-height: 1.15; }
+/* La zone tactile de 80 px de la flèche déborde un peu dans l'espace entre les post-it. */
+.card-foot { margin: -8px -12px -10px 0; display: flex; align-items: center; justify-content: space-between; }
+.card-avatars { zoom: max(0.7, min(1, var(--k, 1))); display: flex; align-items: center; }
 .card-avatars .avatar { margin-right: -6px; box-shadow: none; }
 .card-avatars .avatar-empty {
   width: 44px; height: 44px; border: 2px dashed rgba(75, 81, 96, 0.5);
@@ -145,19 +153,21 @@ img.picture { object-fit: cover; border-radius: 18%; }
 }
 
 .card-speak {
-  position: absolute; top: 14px; left: 10px; width: 46px; height: 46px; border: none; border-radius: 50%; padding: 0;
+  position: absolute; top: calc(14px * var(--k, 1)); left: calc(10px * var(--k, 1)); border: none; border-radius: 50%; padding: 0;
+  width: calc(22px + 24px * var(--k, 1)); height: calc(22px + 24px * var(--k, 1));
   display: grid; place-items: center; background: rgba(255, 255, 255, 0.6); color: #6b5a44;
 }
 /* Zone tactile de 80 px autour d'un rond visible plus petit. */
 .card-move { flex: none; width: 80px; height: 80px; border: none; padding: 0; background: transparent; display: grid; place-items: center; }
 .card-move-dot {
+  zoom: max(0.75, min(1, var(--k, 1)));
   width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
   border: 3px solid rgba(255, 255, 255, 0.9);
   background: #bfe8cf; color: #2a7a52; box-shadow: 0 3px 8px rgba(42, 122, 82, 0.25);
 }
 .card-done .card-move-dot { background: #dcdcfb; color: #4a50b8; box-shadow: 0 3px 8px rgba(74, 80, 184, 0.22); }
 .card-check {
-  position: absolute; top: 16px; right: 14px; width: 38px; height: 38px; border-radius: 50%; rotate: -10deg;
+  position: absolute; top: calc(16px * var(--k, 1)); right: calc(14px * var(--k, 1)); zoom: max(0.75, min(1, var(--k, 1))); width: 38px; height: 38px; border-radius: 50%; rotate: -10deg;
   display: grid; place-items: center; border: 3px solid rgba(255, 255, 255, 0.9);
   background: #2a9d68; color: #fff; box-shadow: 0 2px 6px rgba(42, 122, 82, 0.3);
 }
@@ -290,7 +300,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
   to { transform: translateY(-14px) rotate(12deg); }
 }
 .stop-game {
-  grid-column: 1 / -1; justify-self: center; min-height: 80px; padding: 0 30px; border: none; border-radius: 999px;
+  flex: none; align-self: center; min-height: 80px; padding: 0 30px; border: none; border-radius: 999px;
   background: rgba(253, 252, 248, 0.8); color: #6b5a44; font-size: 20px; font-weight: 650;
   display: flex; align-items: center; gap: 10px; box-shadow: 0 3px 8px var(--cork-shadow);
 }
@@ -325,6 +335,17 @@ img.picture { object-fit: cover; border-radius: 18%; }
 .ok-button { width: 96px; height: 96px; font-size: 48px; background: var(--done-bg); }
 .round-button { width: 56px; height: 56px; font-size: 26px; background: #fff2c4; flex: none; }
 
+/* Petite fenêtre ou tablette : moins de cadre et des étiquettes plus petites, pour laisser la place aux post-it. */
+@media (max-width: 1000px), (max-height: 700px) {
+  .ritual { padding: 10px; border-width: 10px; }
+  .columns { gap: 10px; }
+  .column-cards { padding: 16px 6px 10px; gap: 18px 12px; }
+  .column-head { padding: 8px 80px 8px 0; }
+  .column-label { min-height: 48px; gap: 8px; padding: 0 16px 0 12px; font-size: 19px; }
+  .column-main, .column-sub { white-space: nowrap; }
+  .column-icon { font-size: 22px; }
+}
+
 /* Écran étroit (téléphone en portrait) : colonnes empilées. */
 @media (max-width: 700px) {
   .ritual { height: auto; min-height: 100%; padding: 12px; border-width: 10px; }
@@ -332,7 +353,8 @@ img.picture { object-fit: cover; border-radius: 18%; }
   .columns-separator { width: auto; height: 6px; background: repeating-linear-gradient(90deg, var(--wood) 0 18px, transparent 18px 30px); }
   .column-head { padding: 12px 80px 12px 0; justify-content: flex-start; }
   .column-label { font-size: 22px; }
-  .column-cards { overflow: visible; }
+  .column-cards { flex: none; overflow: visible; }
+  .stop-game { margin: 8px 0 20px; }
 }
 
 /* ---------- Vue gestion : une feuille scotchée sur le liège ---------- */
