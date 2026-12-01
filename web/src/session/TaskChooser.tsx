@@ -55,7 +55,7 @@ export function TaskChooser({ board, mode, onStart, onRemove, onClose }: Props) 
               : mode === 'family' && <span title={both(CREW_CHOICES[task.crew].label)}>{CREW_CHOICES[task.crew].emoji}</span>}
           </span>
         </button>
-        <DueBadge task={task} lang={lang} />
+        <DueBadge task={task} />
         {isSelected && <span className="tile-check" aria-hidden="true"><CheckIcon /></span>}
         {removable && !isSelected && (
           <button className="tile-remove" onClick={() => onRemove(task)} aria-label={both(t.removeFromBoard)} title={both(t.removeFromBoard)}>

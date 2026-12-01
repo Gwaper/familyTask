@@ -41,7 +41,7 @@ export function CardContent({ task, members, lang, fun, onOpen, onMove }: Omit<P
           <SpeakIcon />
         </button>
       )}
-      <DueBadge task={task} lang={lang} />
+      <DueBadge task={task} />
       {fun && !task.done && (
         <button
           className={fun.emoji ? 'card-fun' : 'card-fun card-fun-new'}

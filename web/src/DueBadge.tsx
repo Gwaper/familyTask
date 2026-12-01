@@ -1,10 +1,11 @@
 import { daysSince, isDue, localDate } from '../../shared/due.ts';
 import type { Lang, Task } from '../../shared/types.ts';
-import { lastDoneText, ordered, t } from './i18n.ts';
+import { both, lastDoneText, ordered, t } from './i18n.ts';
 
-/** Pastille 🔔 « À faire » d'une tâche hebdomadaire oubliée (rien sinon). */
-export function DueBadge({ task, lang = 'fr' }: { task: Task; lang?: Lang }) {
-  return isDue(task, localDate()) ? <span className="due-badge">🔔 {ordered(t.due, lang).main}</span> : null;
+/** Cloche d'une tâche hebdomadaire oubliée (rien sinon). Le texte « À faire » sert seulement aux lecteurs d'écran. */
+export function DueBadge({ task }: { task: Task }) {
+  if (!isDue(task, localDate())) return null;
+  return <span className="due-badge" role="img" aria-label={both(t.due)} title={both(t.due)}>🔔</span>;
 }
 
 /** « Faite il y a 5 jours », pour une tâche hebdomadaire seulement. */
