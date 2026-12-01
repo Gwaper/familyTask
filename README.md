@@ -9,6 +9,7 @@ sur un écran partagé, et les enfants qui ne lisent pas peuvent l'utiliser : pi
   - la carte se fait glisser vers « Fini ! », ou on appuie sur la grosse flèche ;
   - chaque enfant touche son dé, et ils échangent à la partie suivante ;
   - à chaque tâche finie avec un enfant, Pastis et Mantequilla avancent vers leur maison ;
+  - un dé rigolo, sur un seul post-it par partie, donne une façon amusante de faire la tâche (facultatif) ;
   - la fête démarre quand les tâches avec un enfant sont finies (« On s'arrête là » pour finir plus tôt) ;
   - 🔊 lit le nom de la tâche dans la langue tirée au sort.
 - **Session parents** (bouton « Parents ») : tirage immédiat entre adultes pour tous les types de tâches, sans effets de jeu.

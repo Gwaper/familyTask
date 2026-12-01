@@ -50,7 +50,7 @@ describe('canStart et pickTasks', () => {
 
 describe('isPlaying', () => {
   const kid = (id: number, done: boolean) => task(id, { crew: 'child_adult', picked: true, done });
-  const game = { count: 1, taskIds: [1, 2, 3], stopped: false };
+  const game = { count: 1, taskIds: [1, 2, 3], stopped: false, fun: null };
 
   it('s’arrête quand les tâches avec un enfant de cette partie sont finies', () => {
     const adult = task(3, { picked: true });

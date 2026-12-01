@@ -1,4 +1,5 @@
 import { CATS_ICON, type TaskCrew, type TaskInput } from '../shared/types.ts';
+import { normalizeName } from '../shared/challenges.ts';
 import { canFollow } from '../shared/links.ts';
 import { createTask, getBoard, getMeta, setMeta, transaction, updateTask, type Db } from './db.ts';
 
@@ -40,8 +41,6 @@ const FAMILY_CREWS: Record<string, TaskCrew> = {
   'Lancer / étendre une lessive': 'child_adult',
 };
 
-const normalize = (name: string): string => name.trim().normalize('NFC').toLocaleLowerCase('fr');
-
 /**
  * Ajoute une seule fois, lot par lot, les tâches de la famille absentes du tableau (comparées par nom français).
  * Les tâches existantes ne sont ni modifiées ni supprimées, et une tâche supprimée ensuite ne revient pas.
@@ -54,7 +53,7 @@ export function importFamilyTasks(db: Db): number {
     let added = 0;
     for (const { sameAsName, ...input } of FAMILY_TASK_BATCHES.slice(imported).flat()) {
       const { tasks } = getBoard(db);
-      const find = (name: string) => tasks.find((t) => normalize(t.nameFr) === normalize(name));
+      const find = (name: string) => tasks.find((t) => normalizeName(t.nameFr) === normalizeName(name));
       if (find(input.nameFr)) continue;
       const leader = sameAsName === undefined ? undefined : find(sameAsName);
       createTask(db, { ...input, sameAs: leader && canFollow(tasks, undefined, leader.id) ? leader.id : null });
@@ -72,10 +71,10 @@ export function importFamilyTasks(db: Db): number {
 export function applyFamilyCrews(db: Db): number {
   if (getMeta(db, 'family_crews')) return 0;
   return transaction(db, () => {
-    const crews = new Map(Object.entries(FAMILY_CREWS).map(([name, crew]) => [normalize(name), crew]));
+    const crews = new Map(Object.entries(FAMILY_CREWS).map(([name, crew]) => [normalizeName(name), crew]));
     let changed = 0;
     for (const task of getBoard(db).tasks) {
-      const crew = crews.get(normalize(task.nameFr));
+      const crew = crews.get(normalizeName(task.nameFr));
       if (!crew || task.crew !== 'adult') continue;
       updateTask(db, task.id, { crew });
       changed++;

@@ -91,6 +91,8 @@ export const t = {
     fr: 'Aidons Pastis et Mantequilla à rentrer à la maison !',
     es: '¡Ayudemos a Pastis y Mantequilla a volver a casa!',
   },
+  funDie: { fr: 'Lancer le dé rigolo', es: 'Tirar el dado divertido' },
+  funAgain: { fr: 'Revoir le défi', es: 'Ver otra vez el reto' },
   bravoStopped: { fr: 'Bravo ! On continuera une autre fois.', es: '¡Bravo! Seguiremos otro día.' },
   stopHere: { fr: 'On s’arrête là', es: 'Lo dejamos aquí' },
   confirmStop: {

@@ -12,12 +12,14 @@ interface Props {
   members: Member[];
   lang: Lang;
   celebrate: boolean;
+  /** Dé rigolo posé sur ce post-it : `emoji` du défi sorti, ou null si le dé n'est pas encore lancé. */
+  fun?: { emoji: string | null; onTap: () => void };
   onOpen: () => void;
   onMove: () => void;
 }
 
 /** Contenu visuel d'une carte : partagé entre la carte et sa copie pendant le glisser. */
-export function CardContent({ task, members, lang, onOpen, onMove }: Omit<Props, 'celebrate'>) {
+export function CardContent({ task, members, lang, fun, onOpen, onMove }: Omit<Props, 'celebrate'>) {
   const canSpeak = useCanSpeak();
   // Les boutons de la carte ne doivent pas ouvrir la bulle d'avatars.
   const handle = (action: () => void) => (event: MouseEvent) => {
@@ -32,6 +34,15 @@ export function CardContent({ task, members, lang, onOpen, onMove }: Omit<Props,
       {canSpeak && (
         <button className="card-speak" onClick={handle(() => say({ fr: task.nameFr, es: task.nameEs }, lang))} aria-label={both(t.listen)}>
           <SpeakIcon />
+        </button>
+      )}
+      {fun && !task.done && (
+        <button
+          className={fun.emoji ? 'card-fun' : 'card-fun card-fun-new'}
+          onClick={handle(fun.onTap)}
+          aria-label={both(fun.emoji ? t.funAgain : t.funDie)}
+        >
+          <span>{fun.emoji ?? '🎲'}</span>
         </button>
       )}
       {task.done && <span className="card-check" aria-hidden="true"><CheckIcon /></span>}
