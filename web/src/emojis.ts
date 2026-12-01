@@ -9,6 +9,11 @@ export const TASK_EMOJIS = [
   '📝', '🤖', '👚', '🍳',
 ];
 
+export const SURPRISE_EMOJIS = [
+  '💃', '🤗', '📖', '🫧', '🦁', '📸', '🎵', '🎤', '🎈', '🙈', '🏰', '🎨', '🧩', '⚽', '🪁', '🍓', '🍪', '🥞',
+  '🎭', '🪄', '🧸', '🚂', '🦖', '⭐',
+];
+
 /** Teints de peau Unicode : sur Apple, ils changent aussi la couleur des cheveux (🏽 = châtain). */
 const SKIN_TONES = ['🏻', '🏼', '🏽', '🏾', '🏿'];
 const PEOPLE = ['👨', '👩', '🧔', '👴', '👵', '👦', '👧', '🧒', '👶'];

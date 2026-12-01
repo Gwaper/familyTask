@@ -1,4 +1,4 @@
-import { CREW_ROLES, type Board, type Member, type Mode, type Task } from './types.ts';
+import { CREW_ROLES, UNIVERSES, type Board, type Game, type Member, type Mode, type Task, type Universe } from './types.ts';
 
 /** Tâche à laquelle un enfant participe. */
 export const withChild = (task: Task): boolean => CREW_ROLES[task.crew].includes('child');
@@ -23,17 +23,22 @@ export const pickTasks = (tasks: Task[], ids: number[]): Task[] =>
     return task.done ? { ...task, picked: false } : task;
   });
 
+/** Étape de la partie : une tâche avec un enfant choisie pour elle et encore sur le tableau, si elle n'est pas arrêtée. */
+export const isStep = (task: Task, game: Game): boolean =>
+  !game.stopped && game.taskIds.includes(task.id) && task.picked && withChild(task);
+
+/** Univers de la prochaine partie : le suivant dans l'ordre, quel que soit le temps écoulé. */
+export const nextUniverse = (game: Game): Universe =>
+  game.count === 0 ? UNIVERSES[0] : UNIVERSES[(UNIVERSES.indexOf(game.universe) + 1) % UNIVERSES.length];
+
 export interface Progress {
   done: number;
   total: number;
 }
 
-/**
- * Avancée de la partie : une étape par tâche avec un enfant choisie pour elle et encore sur le tableau
- * (les tâches d'adulte ne comptent pas). Aucune étape si la partie est arrêtée.
- */
+/** Avancée de la partie (les tâches d'adulte ne comptent pas). Aucune étape si elle est arrêtée. */
 export function gameProgress({ tasks, game }: Pick<Board, 'tasks' | 'game'>): Progress {
-  const steps = game.stopped ? [] : tasks.filter((task) => game.taskIds.includes(task.id) && task.picked && withChild(task));
+  const steps = tasks.filter((task) => isStep(task, game));
   return { done: steps.filter((task) => task.done).length, total: steps.length };
 }
 

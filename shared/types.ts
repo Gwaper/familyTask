@@ -9,6 +9,27 @@ export type Lang = (typeof LANGS)[number];
 export const MODES = ['family', 'parents'] as const;
 export type Mode = (typeof MODES)[number];
 
+/** Univers d'une partie, à tour de rôle dans cet ordre : chats, jardin, coffre, tope-là. */
+export const UNIVERSES = ['cats', 'garden', 'chest', 'highfive'] as const;
+export type Universe = (typeof UNIVERSES)[number];
+
+/** Petite activité en famille (2 ou 3 minutes), dans le coffre. */
+export interface Surprise {
+  id: number;
+  nameFr: string;
+  nameEs: string;
+  icon: string;
+  position: number;
+}
+export type SurpriseFields = Pick<Surprise, 'nameFr' | 'nameEs' | 'icon'>;
+export type SurpriseInput = Pick<Surprise, 'nameFr' | 'icon'> & Partial<SurpriseFields>;
+
+/** Jardin de la famille, gardé d'une partie à l'autre : il grandit et ne perd jamais rien. */
+export interface Garden {
+  flowers: number;
+  animals: number;
+}
+
 /** Dernière partie en famille. */
 export interface Game {
   /** Nombre de parties lancées : décide quel enfant lance quel dé à la prochaine. */
@@ -19,8 +40,17 @@ export interface Game {
   stopped: boolean;
   /** Dé rigolo : la tâche qui l'a, et le rang du défi sorti (null tant que le dé n'est pas lancé). */
   fun: { taskId: number; challenge: number | null } | null;
+  universe: Universe;
+  /** Étapes finies au moins une fois (une tâche remise à faire y reste). */
+  finished: number[];
+  /** La fin de partie a déjà eu lieu : son animal ou sa surprise ne compte qu'une fois. */
+  rewarded: boolean;
+  /** Surprise sortie du coffre, copiée : elle reste même si on la modifie ensuite dans ⚙️. */
+  surprise: SurpriseFields | null;
 }
-export const NO_GAME: Game = { count: 0, taskIds: [], stopped: false, fun: null };
+export const NO_GAME: Game = {
+  count: 0, taskIds: [], stopped: false, fun: null, universe: 'cats', finished: [], rewarded: false, surprise: null,
+};
 
 export const MEMBER_ROLES = ['adult', 'child'] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
@@ -73,6 +103,8 @@ export interface Board {
   lang: Lang;
   mode: Mode;
   game: Game;
+  garden: Garden;
+  surprises: Surprise[];
 }
 
 export type MemberFields = Pick<Member, 'name' | 'color' | 'avatar' | 'role'>;

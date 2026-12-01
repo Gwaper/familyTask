@@ -24,7 +24,11 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Un dé par enfant (`diceRollers`) : chaque dé attend que l'enfant affiché au-dessus (appelé par son prénom à voix haute) le touche. Les enfants échangent leurs dés à chaque partie (`meta.game.count`) ; un enfant seul lance les deux. Le serveur fait les deux tirages au premier lancer ; « Annuler » n'est possible qu'avant.
 - Fin de partie (`isPlaying`, `ritual/Party.tsx`) : la fête démarre quand les tâches avec un enfant choisies pour cette partie sont finies. Les tâches d'adulte et celles restées d'une partie précédente ne comptent pas. « On s'arrête là » (avec confirmation) lance une petite fête ; les tâches restantes sont gardées. Une session parents arrête aussi la partie, sans toucher à l'ordre des enfants.
-- Aventure de Pastis et Mantequilla (`ritual/Adventure.tsx`), premier des quatre univers prévus (puis jardin, coffre et tope-là, à tour de rôle) : en bas du tableau, les deux chats avancent d'une étape à chaque tâche finie avec un enfant (`gameProgress`), avec un petit miaou, jusqu'à leur maison ; la fête démarre à leur arrivée. Même règle pour tous les univers : une tâche finie = une étape. Rien ne dit quel chat est lequel.
+- Univers (`ritual/Adventure.tsx`, `server/universe.ts`) : un par partie, à tour de rôle (chats → jardin → coffre → tope-là ; `nextUniverse`), en bas du tableau. Même règle pour tous : une tâche finie avec un enfant = une étape (`gameProgress`), tout est fini = la fête. Textes : `UNIVERSE_TEXTS`.
+  - Chats : Pastis et Mantequilla avancent vers leur maison (miaou). Rien ne dit quel chat est lequel.
+  - Jardin : une fleur par étape, un animal à la fin. Gardé d'une partie à l'autre (`meta.garden`), il ne perd jamais rien ; l'écran montre les plus récents. Chaque étape et chaque fin ne comptent qu'une fois (`game.finished`, `game.rewarded`).
+  - Coffre : un cadenas par étape ; à la fin, une surprise de 2 ou 3 minutes tirée dans la liste de ⚙️ (table `surprises`). Toutes passent avant de revenir (`meta.surprises`). Pas de surprise si on s'arrête avant la fin.
+  - Tope-là : une grande main à taper après chaque étape (elle se ferme seule après 10 s).
 - Dé rigolo (`shared/challenges.ts`, `ritual/FunDie.tsx`) : un seul par partie, sur le post-it d'une tâche avec un enfant tirée au hasard (`game.fun`). On le touche au moment de commencer la tâche ; le défi reste en image sur le post-it (un tap le remontre et le relit). Facultatif : rien n'est bloqué si on ne le lance pas. 4 défis par tâche (retrouvés par le nom français, sinon passe-partout), qui passent tous avant de revenir (`meta.challenges`). Un défi = une façon de faire (voix, bruit, petit rôle), jamais une étape en plus ni une course.
 - Voix : dans la langue tirée, sinon l'autre langue si le texte ou la voix manque (`chooseSpeech`). Dans ⚙️, 🔊 vérifie toujours l'espagnol.
 - Images : emojis uniquement dans l'interface (plus d'envoi de photos ; le serveur sert encore les photos déjà attribuées).
@@ -48,6 +52,7 @@ server/app.ts          routes Hono, fichiers statiques, /photos
 server/auth.ts         code famille (cookie, middleware)
 server/db.ts           schéma, seed, requêtes
 server/familyTasks.ts  liste des tâches de la famille et son import unique
+server/universe.ts     étapes de la partie : jardin et surprise du coffre
 server/reset.ts        logique de remise à zéro (fonctions pures + application)
 shared/session.ts      règles d'une session : tâches choisies, conditions de départ (fonctions pures)
 shared/challenges.ts   défis du dé rigolo et leur tirage (fonctions pures)
@@ -69,8 +74,10 @@ members(id, name, color, avatar, role 'adult'|'child' DEFAULT 'adult', position)
 tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|'weekly' DEFAULT 'once', crew 'adult'|'child_adult'|'child' DEFAULT 'adult',
       same_as → tasks SET NULL, picked 0/1, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
+surprises(id, name_fr, name_es DEFAULT '', icon, position)
 meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = nombre de lots importés, 'family_crews' = '1', 'mode' = 'family' | 'parents',
-                      -- 'game' = JSON { count, taskIds, stopped, fun }, 'challenges' = JSON { id de tâche: rangs des défis sortis }
+                      -- 'game' = JSON (type `Game`), 'garden' = JSON { flowers, animals }, 'surprises_seeded' = '1', 'surprises' = JSON ids déjà sortis,
+                      -- 'challenges' = JSON { id de tâche: rangs des défis sortis }
 ```
 Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`). L'ancienne colonne `recurring` (0/1) est convertie
 une fois en `frequency`, puis n'est plus utilisée.
@@ -79,11 +86,12 @@ une fois en `frequency`, puis n'est plus utilisée.
 `color` : couleur vive choisie dans `MEMBER_COLORS`, affichée adoucie (`softColor`, mélange avec du blanc).
 
 ## API
-- `GET /api/board` → `{ members, tasks, lang, mode, game }` (chaque tâche porte ses `memberIds`)
+- `GET /api/board` → `{ members, tasks, lang, mode, game, garden, surprises }` (chaque tâche porte ses `memberIds`)
 - `POST /api/tasks`, `PATCH /api/tasks/:id` (y compris `done`), `DELETE /api/tasks/:id`
 - `PUT /api/tasks/:id/members` `{ memberIds }`
 - `POST /api/members`, `PATCH /api/members/:id`, `DELETE /api/members/:id`
-- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` `{ mode, taskIds }` (démarre une session → `{ lang, assignments: [taskId, memberIds][] }`), `PUT /api/mode` `{ mode }`, `POST /api/game/stop`, `POST /api/game/challenge` (dé rigolo → `{ challenge }`), `GET /photos/:file`, `GET /api/health`
+- `POST /api/surprises`, `PATCH /api/surprises/:id`, `DELETE /api/surprises/:id`
+- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` `{ mode, taskIds }` (démarre une session → `{ lang, universe, assignments: [taskId, memberIds][] }`), `PUT /api/mode` `{ mode }`, `POST /api/game/stop`, `POST /api/game/challenge` (dé rigolo → `{ challenge }`), `GET /photos/:file`, `GET /api/health`
 - Inutilisées par l'interface : `PUT /api/tasks/order`, `PUT /api/members/order` `{ ids }`, `GET /api/photos`, `POST /api/photos` (multipart `file`, 5 Mo)
 - `POST /api/login` `{ code }` (seulement si `FAMILY_CODE` est défini ; tout le reste de `/api` et `/photos` répond 401 sans cookie, sauf `/api/health`)
 

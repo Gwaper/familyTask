@@ -368,8 +368,41 @@ img.picture { object-fit: cover; border-radius: 18%; }
   25% { transform: rotate(24deg); }
   75% { transform: rotate(-24deg); }
 }
-.party-cats { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.party-cats .walking-cats { width: 190px; }
+.party-ending { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.party-ending .walking-cats { width: 190px; }
+.party-ending .chest { width: 150px; }
+.party-garden {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px; max-width: 520px; padding: 16px 20px;
+  border-radius: 28px; background: linear-gradient(#dff1fb 0 45%, #cbe8b5 45%); font-size: 36px;
+}
+.party-newcomer { font-size: 72px; animation: hop 0.5s ease-in-out infinite alternate; }
+.party-surprise {
+  margin: 0; padding: 12px 28px; border-radius: 24px; background: #fff0bf; color: #6e5200; font-size: 34px; font-weight: 750;
+}
+.party-surprise small { display: block; font-size: 21px; font-weight: 500; }
+
+/* Jardin, coffre et tope-là : les étapes sont alignées dans la même bande que l'aventure des chats. */
+.scene-garden, .scene-chest, .scene-highfive { display: flex; align-items: center; gap: 18px; padding: 0 28px; overflow: hidden; }
+.scene-chest { background: linear-gradient(#fdf0cf, #f3dca4); }
+.scene-highfive { background: linear-gradient(#f1e9ff, #d9dcff); }
+.scene-steps { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-evenly; gap: 6px; }
+.scene-step { font-size: 46px; line-height: 1; }
+.scene-step.reached { animation: pop 0.8s ease-out; }
+.scene-step.hand { filter: grayscale(1); opacity: 0.45; }
+.scene-step.hand.reached { filter: drop-shadow(0 0 10px #ffc93c); opacity: 1; scale: 1.15; }
+/* De loin, les deux cadenas se ressemblent : un rond vert montre ceux qui sont ouverts. */
+.scene-chest .scene-step { padding: 6px; border-radius: 50%; }
+.scene-chest .scene-step.reached { background: #9fe0b8; box-shadow: 0 0 0 3px #fff; }
+.garden-sprout { font-size: 30px; align-self: flex-end; }
+.garden-old { flex: 0 1 auto; max-width: 45%; overflow: hidden; display: flex; align-items: flex-end; gap: 2px; font-size: 24px; }
+.scene-chest .chest { flex: none; width: 92px; height: 84px; }
+
+/* Grande main à taper. */
+.big-hand {
+  width: 280px; height: 280px; padding: 0; border: 10px solid #fff; border-radius: 50%; font-size: 170px; line-height: 1;
+  background: #d9dcff; box-shadow: 0 12px 30px rgba(31, 36, 48, 0.4); animation: invite 0.8s ease-in-out infinite alternate;
+}
+.big-hand.clapped { background: #ffe27a; box-shadow: 0 0 0 24px rgba(255, 226, 122, 0.5), 0 0 80px #ffc93c; animation: land 0.6s ease-out; }
 
 /* Bulle d'avatars */
 .overlay {
@@ -421,6 +454,10 @@ img.picture { object-fit: cover; border-radius: 18%; }
   .adventure-cats .walking-cats { width: 88px; }
   .adventure-home { margin-left: 70px; font-size: 42px; }
   .adventure-track::before { left: -36px; right: -60px; }
+  .scene-garden, .scene-chest, .scene-highfive { gap: 8px; padding: 0 12px; }
+  .scene-step { font-size: 30px; }
+  .scene-chest .chest { width: 60px; height: 56px; }
+  .garden-old { max-width: 35%; font-size: 18px; }
   .adventure-flower { display: none; }
   .adventure .stop-game { width: 80px; justify-content: center; padding: 0; font-size: 34px; }
   .adventure .stop-game span + span { display: none; }
@@ -490,6 +527,7 @@ img.picture { object-fit: cover; border-radius: 18%; }
 .manage-title { margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
 .manage-tasks .manage-title-fr { color: #3138b8; }
 .manage-members .manage-title-fr { color: #0f6a43; }
+.manage-surprises .manage-title-fr { color: #8a5a00; }
 .manage-title-es { font-size: 20px; font-weight: 500; color: var(--muted-ink); }
 
 .manage-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

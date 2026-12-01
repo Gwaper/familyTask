@@ -12,11 +12,11 @@ function audioContext(): AudioContext | undefined {
   return audio;
 }
 
-function playNotes(frequencies: number[], step: number): void {
+function playNotes(frequencies: number[], step: number, delay = 0): void {
   const ctx = audioContext();
   if (!ctx) return;
   frequencies.forEach((frequency, i) => {
-    const start = ctx.currentTime + i * step;
+    const start = ctx.currentTime + delay + i * step;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -38,6 +38,24 @@ export const playTickSound = () => playNotes([C6], 0);
 /** Un dé s'arrête : deux notes qui montent. */
 export const playLandSound = () => playNotes([G5, C6], 0.08);
 export const playAllDoneSound = () => playNotes([C5, E5, G5, C6, G5, C6], 0.13);
+
+/** Après le son de la tâche finie : une fleur pousse (notes qui montent), un cadenas s'ouvre (« clic-clac »). */
+export const playGrowSound = () => playNotes([G5, C6, 1318.5], 0.12, 0.4);
+export const playUnlockSound = () => playNotes([1568, 1046.5], 0.1, 0.4);
+
+/** Claquement de mains : un souffle de bruit très court. */
+export function playClapSound(): void {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const length = Math.floor(ctx.sampleRate * 0.15);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4 * 0.6;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  source.start();
+}
 
 /** Petit « miaou » : une note qui monte puis redescend. */
 export function playMeowSound(): void {

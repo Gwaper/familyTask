@@ -13,10 +13,10 @@ interface Props<T extends { id: number }> {
   renderForm: (item: T | undefined, close: () => void) => ReactNode;
   onDelete: (id: number) => void;
   /** Couleur des titres et du séparateur (classe CSS). */
-  tone: 'tasks' | 'members';
+  tone: 'tasks' | 'members' | 'surprises';
 }
 
-/** Liste éditable commune aux tâches et aux membres : ajout, édition, suppression. */
+/** Liste éditable commune aux tâches, aux membres et aux surprises : ajout, édition, suppression. */
 export function ManagedList<T extends { id: number }>(props: Props<T>) {
   const { title, addLabel, confirmDelete, items, renderItem, renderForm, onDelete, tone } = props;
   const [editing, setEditing] = useState<number | 'new' | null>(null);

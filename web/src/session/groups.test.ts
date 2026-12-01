@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canStart, diceRollers, gameProgress, isPlaying, pickTasks } from '../../../shared/session.ts';
-import type { Member, MemberRole, Task } from '../../../shared/types.ts';
+import { NO_GAME, type Member, type MemberRole, type Task } from '../../../shared/types.ts';
 import { chooserGroups, tasksByAdult } from './groups.ts';
 
 const task = (id: number, patch: Partial<Task> = {}): Task => ({
@@ -50,7 +50,7 @@ describe('canStart et pickTasks', () => {
 
 describe('isPlaying', () => {
   const kid = (id: number, done: boolean) => task(id, { crew: 'child_adult', picked: true, done });
-  const game = { count: 1, taskIds: [1, 2, 3], stopped: false, fun: null };
+  const game = { ...NO_GAME, count: 1, taskIds: [1, 2, 3] };
 
   it('s’arrête quand les tâches avec un enfant de cette partie sont finies', () => {
     const adult = task(3, { picked: true });

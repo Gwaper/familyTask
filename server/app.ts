@@ -3,16 +3,17 @@ import { basename, extname, join } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
-import type { MemberInput, TaskInput } from '../shared/types.ts';
+import type { MemberInput, SurpriseInput, TaskInput } from '../shared/types.ts';
 import {
-  createMember, createTask, deleteRow, getBoard, reorder, resetTasks,
-  setMeta, setTaskMembers, rollChallenge, startSession, stopGame, updateMember, updateTask, type Db, type OrderedTable,
+  createMember, createSurprise, createTask, deleteRow, getBoard, reorder, resetTasks,
+  setMeta, setTaskMembers, rollChallenge, startSession, stopGame, updateMember, updateSurprise, updateTask, type Db, type OrderedTable,
 } from './db.ts';
 import { drawLang } from '../shared/draw.ts';
+import { recordStep } from './universe.ts';
 import { canFollow } from '../shared/links.ts';
 import { canStart } from '../shared/session.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
-import { readCode, readIds, readMember, readMode, readTask } from './validate.ts';
+import { readCode, readIds, readMember, readMode, readSurprise, readTask } from './validate.ts';
 
 export interface AppOptions {
   db: Db;
@@ -59,7 +60,7 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
   app.get('/api/board', (c) => c.json(getBoard(db)));
 
   // Routes communes aux tâches et aux membres : réordonnancement et suppression.
-  for (const table of ['tasks', 'members'] satisfies OrderedTable[]) {
+  for (const table of ['tasks', 'members', 'surprises'] satisfies OrderedTable[]) {
     app.put(`/api/${table}/order`, async (c) => {
       const ids = readIds(await jsonBody(c), 'ids');
       if (!ids) return badRequest(c);
@@ -82,7 +83,9 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
   app.patch('/api/tasks/:id', async (c) => {
     const fields = readTask(await jsonBody(c), false);
     if (!fields || !validLink(fields.sameAs, idParam(c))) return badRequest(c);
-    return updateTask(db, idParam(c), fields) ? ok(c) : notFound(c);
+    if (!updateTask(db, idParam(c), fields)) return notFound(c);
+    if (fields.done) recordStep(db, idParam(c));
+    return ok(c);
   });
   app.put('/api/tasks/:id/members', async (c) => {
     const ids = readIds(await jsonBody(c), 'memberIds');
@@ -102,6 +105,18 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
     return updateMember(db, idParam(c), fields) ? ok(c) : notFound(c);
   });
 
+  app.post('/api/surprises', async (c) => {
+    const fields = readSurprise(await jsonBody(c), true);
+    if (!fields) return badRequest(c);
+    // readSurprise(…, true) garantit la présence de nameFr et icon.
+    return c.json({ id: createSurprise(db, fields as SurpriseInput) }, 201);
+  });
+  app.patch('/api/surprises/:id', async (c) => {
+    const fields = readSurprise(await jsonBody(c), false);
+    if (!fields) return badRequest(c);
+    return updateSurprise(db, idParam(c), fields) ? ok(c) : notFound(c);
+  });
+
   app.post('/api/reset', (c) => {
     resetTasks(db, 'daily');
     return ok(c);
@@ -113,7 +128,8 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
     const ids = readIds(body, 'taskIds');
     if (!mode || !ids || !canStart(getBoard(db), mode, ids)) return badRequest(c);
     const assignments = startSession(db, mode, ids, mode === 'family' ? drawLang() : undefined);
-    return c.json({ lang: getBoard(db).lang, assignments: [...assignments] });
+    const { lang, game } = getBoard(db);
+    return c.json({ lang, universe: game.universe, assignments: [...assignments] });
   });
   app.post('/api/game/stop', (c) => {
     stopGame(db);

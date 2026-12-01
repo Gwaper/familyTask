@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { NO_GAME } from '../shared/types.ts';
 import { pickTasks } from '../shared/session.ts';
 import {
   createMember, createTask, deleteRow, getBoard, openDb, reorder, setMeta, setTaskMembers, startSession, updateMember, updateTask, type Db,
@@ -122,7 +123,7 @@ describe('adulte / enfant', () => {
 
   it('relit une partie enregistrée avant l’ajout du dé rigolo', () => {
     setMeta(db, 'game', JSON.stringify({ count: 3, taskIds: [1], stopped: false }));
-    expect(getBoard(db).game).toEqual({ count: 3, taskIds: [1], stopped: false, fun: null });
+    expect(getBoard(db).game).toEqual({ ...NO_GAME, count: 3, taskIds: [1] });
   });
 
   it('supprimer une tâche suivie retire seulement le lien', () => {

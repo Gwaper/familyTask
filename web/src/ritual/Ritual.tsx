@@ -6,17 +6,18 @@ import {
 } from '@dnd-kit/core';
 import { challengesFor, type Challenge } from '../../../shared/challenges.ts';
 import { drawAssignments } from '../../../shared/draw.ts';
-import { diceRollers, gameProgress, isPlaying, pickTasks, withChild } from '../../../shared/session.ts';
-import type { Board, Lang, Member, Mode, Task } from '../../../shared/types.ts';
+import { diceRollers, gameProgress, isPlaying, isStep, pickTasks } from '../../../shared/session.ts';
+import type { Board, Lang, Member, Mode, Task, Universe } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { assignedMembers, patchTask, toggleId } from '../board.ts';
-import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound, playMeowSound } from '../celebrate.ts';
+import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound, playGrowSound, playMeowSound, playUnlockSound } from '../celebrate.ts';
 import { Adventure, WALK_MS } from './Adventure.tsx';
 import { participants } from './dice.ts';
 import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
 import { FunDie } from './FunDie.tsx';
-import { Party, PARTY_TEXT, type PartyKind } from './Party.tsx';
-import { both, ordered, t, yourTurn } from '../i18n.ts';
+import { HighFive } from './HighFive.tsx';
+import { Party, partySpeech, type PartyKind } from './Party.tsx';
+import { both, ordered, t, UNIVERSE_TEXTS, yourTurn } from '../i18n.ts';
 import { say } from '../speech.ts';
 import { TaskChooser } from '../session/TaskChooser.tsx';
 import type { Mutate } from '../useBoard.ts';
@@ -44,6 +45,11 @@ const ROLL_TICK_MS = 150;
 const FUN_ROLL_MS = 3000;
 const FUN_SHOWN_MS = 6000;
 
+/** Son d'une étape, après celui de la tâche finie (le tope-là a son claquement de mains). */
+const STEP_SOUNDS: Record<Universe, () => void> = {
+  cats: playMeowSound, garden: playGrowSound, chest: playUnlockSound, highfive: () => {},
+};
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function Ritual({ board, mutate, setPaused }: Props) {
@@ -60,6 +66,8 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   const [rollers, setRollers] = useState<[Member | undefined, Member | undefined]>([undefined, undefined]);
   /** Reprend le tirage quand le deuxième dé est touché. */
   const secondRoll = useRef<(() => void) | null>(null);
+  /** Grande main à taper ; `last` : la fête suit. */
+  const [highFive, setHighFive] = useState<{ last: boolean } | null>(null);
   const [party, setParty] = useState<PartyKind | null>(null);
   /** Dé rigolo affiché en grand ; `challenge` est null tant qu'il tourne. */
   const [funView, setFunView] = useState<{ task: Task; challenge: Challenge | null } | null>(null);
@@ -83,6 +91,19 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     return () => clearTimeout(timer);
   }, [funView]);
 
+  // La fête démarre ici, et non au clic : la surprise ou l'animal viennent alors d'être reçus du serveur.
+  useEffect(() => {
+    if (!party) return;
+    if (party === 'finished') {
+      playAllDoneSound();
+      launchConfetti();
+    } else {
+      playDoneSound();
+      burstConfetti(window.innerWidth / 2, window.innerHeight / 2);
+    }
+    say(partySpeech(party, board), lang);
+  }, [party]);
+
   // Léger délai d'appui au doigt pour laisser le défilement fonctionner.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -93,18 +114,23 @@ export function Ritual({ board, mutate, setPaused }: Props) {
 
   function setDone(task: Task, done: boolean) {
     if (task.done === done) return;
-    void mutate(() => api.updateTask(task.id, { done }), (b) => patchTask(b, task.id, { done }));
+    const saved = mutate(() => api.updateTask(task.id, { done }), (b) => patchTask(b, task.id, { done }));
     if (!done) return setCelebrated(null);
 
     setCelebrated(task.id);
     playDoneSound();
-    if (isPlaying(board)) {
-      if (board.game.taskIds.includes(task.id) && withChild(task)) playMeowSound();
-      // Dernière étape : les chats rentrent chez eux, puis c'est la fête.
-      if (!isPlaying(patchTask(board, task.id, { done }))) {
-        setTimeout(() => celebrate('finished'), WALK_MS);
-        return;
+    const { universe } = board.game;
+    if (isStep(task, board.game)) {
+      STEP_SOUNDS[universe]();
+      const last = !isPlaying(patchTask(board, task.id, { done }));
+      if (universe === 'highfive') {
+        setHighFive({ last });
+        if (last || task.memberIds.length > 0) say(t.highFive, lang);
+      } else if (last) {
+        // L'animation de la dernière étape se termine, puis c'est la fête.
+        Promise.all([saved, wait(WALK_MS)]).then(() => setParty('finished'), () => {});
       }
+      if (last) return;
     }
     if (task.memberIds.length === 0) {
       setPicker({ taskId: task.id, ask: true });
@@ -112,22 +138,15 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     }
   }
 
-  function celebrate(kind: PartyKind) {
-    setParty(kind);
-    if (kind === 'finished') {
-      playAllDoneSound();
-      launchConfetti();
-    } else {
-      playDoneSound();
-      burstConfetti(window.innerWidth / 2, window.innerHeight / 2);
-    }
-    say(PARTY_TEXT[kind], lang);
+  function closeHighFive() {
+    setHighFive(null);
+    if (highFive?.last) setParty('finished');
   }
 
   function stopGame() {
     if (!confirm(both(t.confirmStop))) return;
     void mutate(api.stopGame, (b) => ({ ...b, game: { ...b.game, stopped: true } }));
-    celebrate('stopped');
+    setParty('stopped');
   }
 
   function callRoller(roller: Member | undefined, spoken: Lang) {
@@ -170,7 +189,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       setPreview(new Map(result.assignments));
       setPhase('tasksDone');
       await wait(LANDED_MS);
-      say(t.adventureStart, result.lang);
+      say(UNIVERSE_TEXTS[result.universe].start, result.lang);
     }, (b) => ({ ...b, tasks: pickTasks(b.tasks, ids) })).finally(() => {
       setPhase(null);
       setRolledLang(null);
@@ -319,6 +338,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       </DndContext>
       {progress.total > 0 && phase === null && (
         <Adventure
+          board={board}
           progress={progress}
           lang={lang}
           action={isPlaying(board) && (
@@ -340,7 +360,8 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         />
       )}
       {funView && <FunDie {...funView} lang={lang} onClose={() => setFunView(null)} />}
-      {party && <Party kind={party} members={board.members} lang={lang} onClose={() => setParty(null)} />}
+      {highFive && <HighFive lang={lang} onClose={closeHighFive} />}
+      {party && <Party kind={party} board={board} lang={lang} onClose={() => setParty(null)} />}
       {choosing && (
         <TaskChooser
           board={board}

@@ -79,10 +79,10 @@ describe('API', () => {
 
   it('retient la partie en cours, son arrêt, et ne compte pas les sessions parents', async () => {
     const [a, b] = (await board()).tasks.map((t) => t.id);
-    expect((await board()).game).toEqual({ count: 0, taskIds: [], stopped: false, fun: null });
+    expect((await board()).game).toMatchObject({ count: 0, taskIds: [], stopped: false, fun: null });
     await send('PATCH', `/api/tasks/${a}`, { crew: 'child' });
     await send('POST', '/api/draw', { mode: 'family', taskIds: [a] });
-    expect((await board()).game).toEqual({ count: 1, taskIds: [a], stopped: false, fun: { taskId: a, challenge: null } });
+    expect((await board()).game).toMatchObject({ count: 1, taskIds: [a], stopped: false, fun: { taskId: a, challenge: null } });
     expect((await send('POST', '/api/game/stop')).status).toBe(200);
     expect((await board()).game).toMatchObject({ count: 1, taskIds: [a], stopped: true });
     expect((await board()).tasks[0]).toMatchObject({ picked: true, done: false });
@@ -113,6 +113,28 @@ describe('API', () => {
     await send('PATCH', `/api/tasks/${a}`, { done: false });
     await send('POST', '/api/game/stop');
     expect((await roll()).status).toBe(404); // partie arrêtée
+  });
+
+  it('gère les surprises, et fait avancer l’univers quand une tâche est finie', async () => {
+    const res = await send('POST', '/api/surprises', { nameFr: ' Chanter ', icon: '🎤' });
+    expect(res.status).toBe(201);
+    const { id } = await res.json();
+    const find = async () => (await board()).surprises.find((s) => s.id === id);
+    expect(await find()).toMatchObject({ nameFr: 'Chanter', nameEs: '' });
+    expect((await send('PATCH', `/api/surprises/${id}`, { nameEs: 'Cantar' })).status).toBe(200);
+    expect((await find())?.nameEs).toBe('Cantar');
+    expect((await send('POST', '/api/surprises', { nameFr: '', icon: '🎤' })).status).toBe(400);
+    expect((await send('PATCH', '/api/surprises/999', { nameFr: 'X' })).status).toBe(404);
+    expect((await send('DELETE', `/api/surprises/${id}`)).status).toBe(200);
+    expect(await find()).toBeUndefined();
+
+    const [a] = (await board()).tasks.map((t) => t.id);
+    await send('PATCH', `/api/tasks/${a}`, { crew: 'child' });
+    await send('POST', '/api/draw', { mode: 'family', taskIds: [a] });
+    const second = await (await send('POST', '/api/draw', { mode: 'family', taskIds: [a] })).json();
+    expect(second.universe).toBe('garden');
+    await send('PATCH', `/api/tasks/${a}`, { done: true });
+    expect((await board()).garden).toEqual({ flowers: 1, animals: 1 });
   });
 
   it('refuse une session sans tâche valide, ou en famille sans tâche avec un enfant', async () => {
