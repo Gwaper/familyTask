@@ -30,13 +30,15 @@ describe('headsAt', () => {
 });
 
 describe('participants', () => {
-  it('ne garde que les rôles demandés par les tâches « À faire »', () => {
-    const task = (crew: Task['crew'], done: boolean): Task => ({
-      id: 1, nameFr: 'T', nameEs: '', icon: '🧸', done, frequency: 'daily', crew, sameAs: null, position: 0, memberIds: [],
+  it('ne garde que les rôles demandés par les tâches choisies', () => {
+    const task = (id: number, crew: Task['crew']): Task => ({
+      id, nameFr: 'T', nameEs: '', icon: '🧸', done: false, frequency: 'daily', crew, sameAs: null, picked: true, position: 0, memberIds: [],
     });
     const members = [member(1), member(2, 'child')];
-    const ids = (tasks: Task[]) => participants({ members, tasks, lang: 'fr' }).map((m) => m.id);
-    expect(ids([task('adult', false), task('child', true)])).toEqual([1]);
-    expect(ids([task('child_adult', false)])).toEqual([1, 2]);
+    const tasks = [task(1, 'adult'), task(2, 'child'), task(3, 'child_adult')];
+    const ids = (chosen: number[]) => participants({ members, tasks }, chosen).map((m) => m.id);
+    expect(ids([1])).toEqual([1]);
+    expect(ids([2])).toEqual([2]);
+    expect(ids([3])).toEqual([1, 2]);
   });
 });

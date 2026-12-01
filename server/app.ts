@@ -5,13 +5,14 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import type { MemberInput, TaskInput } from '../shared/types.ts';
 import {
-  applyDraw, createMember, createTask, deleteRow, getBoard, reorder, resetTasks,
-  setMeta, setTaskMembers, updateMember, updateTask, type Db, type OrderedTable,
+  createMember, createTask, deleteRow, getBoard, reorder, resetTasks,
+  setMeta, setTaskMembers, startSession, updateMember, updateTask, type Db, type OrderedTable,
 } from './db.ts';
-import { drawAssignments, drawLang } from '../shared/draw.ts';
+import { drawLang } from '../shared/draw.ts';
 import { canFollow } from '../shared/links.ts';
+import { canStart } from '../shared/session.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
-import { readCode, readIds, readMember, readTask } from './validate.ts';
+import { readCode, readIds, readMember, readMode, readTask } from './validate.ts';
 
 export interface AppOptions {
   db: Db;
@@ -105,13 +106,20 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
     resetTasks(db, 'daily');
     return ok(c);
   });
-  /** Deux tirages : la langue prioritaire de la partie, puis la répartition des tâches. */
-  app.post('/api/draw', (c) => {
-    const lang = drawLang();
-    setMeta(db, 'lang', lang);
-    const assignments = drawAssignments(getBoard(db));
-    applyDraw(db, assignments);
-    return c.json({ lang, assignments: [...assignments] });
+  /** Démarre une session avec les tâches choisies. En famille, tire d'abord la langue prioritaire. */
+  app.post('/api/draw', async (c) => {
+    const body = await jsonBody(c);
+    const mode = readMode(body);
+    const ids = readIds(body, 'taskIds');
+    if (!mode || !ids || !canStart(getBoard(db), mode, ids)) return badRequest(c);
+    const assignments = startSession(db, mode, ids, mode === 'family' ? drawLang() : undefined);
+    return c.json({ lang: getBoard(db).lang, assignments: [...assignments] });
+  });
+  app.put('/api/mode', async (c) => {
+    const mode = readMode(await jsonBody(c));
+    if (!mode) return badRequest(c);
+    setMeta(db, 'mode', mode);
+    return ok(c);
   });
 
   app.get('/api/photos', async (c) => {

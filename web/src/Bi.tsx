@@ -1,11 +1,13 @@
-import type { Bilingual } from './i18n.ts';
+import type { Lang } from '../../shared/types.ts';
+import { ordered, type Bilingual } from './i18n.ts';
 
-/** Libellé bilingue : le français en premier, l'espagnol un peu plus petit (masqué s'il est vide ou identique). */
-export function Bi({ text }: { text: Bilingual }) {
+/** Libellé bilingue : `lang` (le français par défaut) en premier, l'autre langue un peu plus petite. */
+export function Bi({ text, lang = 'fr' }: { text: Bilingual; lang?: Lang }) {
+  const { main, sub } = ordered(text, lang);
   return (
     <span className="bi">
-      <span className="bi-fr">{text.fr}</span>
-      {text.es && text.es !== text.fr && <span className="bi-es">{text.es}</span>}
+      <span className="bi-fr">{main}</span>
+      {sub && <span className="bi-es">{sub}</span>}
     </span>
   );
 }

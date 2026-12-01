@@ -12,10 +12,13 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Accès : `FAMILY_CODE` (secret Fly) ; `POST /api/login` pose un cookie HttpOnly (empreinte SHA-256 du code). Sans code : accès libre.
 - Le conteneur démarre en root uniquement pour `chown` le volume, puis passe à `node` (`setpriv`).
 - En local sur Mac : `docker-compose.yml` publie simplement le port.
-- Tirage au sort : uniquement par le dé 🎲 de l'en-tête « À faire » du tableau (`POST /api/draw`), pas à la remise à zéro. Il remplace les attributions des tâches « À faire » (1 personne par rôle, équilibré : la moins chargée du rôle, égalités au hasard) ; l'attribution manuelle reste possible.
+- Sessions : on choisit d'abord les tâches par images (`session/TaskChooser.tsx`), puis seules celles-ci sont tirées au sort. Elles sont posées sur le tableau (`tasks.picked`), qui n'affiche rien d'autre. À la session suivante, les tâches finies le quittent ; celles encore à faire y restent avec leurs personnes (✕ dans le choix pour les retirer). Règles partagées serveur / écran : `canStart` et `pickTasks` (`shared/session.ts`). En famille, il faut au moins une tâche avec un enfant.
+- Session parents (bouton « Parents » près de ⚙️, `meta.mode`, `parents/Parents.tsx`) : un seul adulte par tâche quel que soit `crew`, résultat immédiat, listes à cocher, français en premier. Ni dés, ni sons, ni confettis, ni voix ; `lang` et `crew` ne changent pas. Tous les écrans affichent le même mode ; « Mode famille » pour revenir.
+- Objectif : des parties de 30 min maximum pour habituer des enfants de moins de 5 ans à participer ; on joue ensemble, sans compétition ni classement.
+- Tirage au sort : à partir du choix des tâches (`POST /api/draw`), pas à la remise à zéro. En famille, le dé 🎲 ouvre ce choix. Le tirage remplace les attributions des tâches choisies (1 personne par rôle, équilibré : la moins chargée du rôle, égalités au hasard) ; l'attribution manuelle reste possible.
 - Fréquences : de temps en temps (`once`, jamais remise à zéro), tous les jours, une fois par semaine (remise à zéro le dimanche à `RESET_TIME`).
-- Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même déjà finie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
-- Les 12 tâches de la famille (`server/familyTasks.ts`) sont importées une seule fois, au démarrage du serveur (`meta.family_tasks`) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
+- Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même si elle n'est pas choisie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
+- Les 13 tâches de la famille (`server/familyTasks.ts`) sont importées par lots, une seule fois chacun, au démarrage du serveur (`meta.family_tasks` = nombre de lots importés ; nouvelle tâche = nouveau lot) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
 - Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Images : emojis uniquement dans l'interface (plus d'envoi de photos ; le serveur sert encore les photos déjà attribuées).
 - Pas de réordonnancement dans l'interface (les routes `/order` existent mais ne sont plus appelées).
@@ -39,6 +42,7 @@ server/auth.ts         code famille (cookie, middleware)
 server/db.ts           schéma, seed, requêtes
 server/familyTasks.ts  liste des tâches de la famille et son import unique
 server/reset.ts        logique de remise à zéro (fonctions pures + application)
+shared/session.ts      règles d'une session : tâches choisies, conditions de départ (fonctions pures)
 shared/links.ts        règle des tâches liées (fonction pure)
 shared/draw.ts         tirage au sort équilibré (fonction pure, aussi utilisée pour l'animation du dé)
 server/validate.ts     lecture des corps JSON
@@ -46,6 +50,8 @@ web/src/i18n.ts        TOUS les textes de l'interface ({ fr, es })
 web/src/Bi.tsx         libellé bilingue des boutons (espagnol plus petit que le français)
 web/src/icons.tsx      icônes dessinées en SVG (flèche, haut-parleur, coche, dé, crayon…)
 web/src/ritual/        vue rituel (par défaut) ; postit.ts = couleur et inclinaison de chaque post-it
+web/src/session/       choix des tâches, commun à la famille et aux parents
+web/src/parents/       session parents
 web/src/manage/        vue gestion (/gestion ou /manage)
 ```
 
@@ -53,9 +59,9 @@ web/src/manage/        vue gestion (/gestion ou /manage)
 ```sql
 members(id, name, color, avatar, role 'adult'|'child' DEFAULT 'adult', position)
 tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|'weekly' DEFAULT 'once', crew 'adult'|'child_adult'|'child' DEFAULT 'adult',
-      same_as → tasks SET NULL, position)
+      same_as → tasks SET NULL, picked 0/1, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
-meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = '1'
+meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = nombre de lots importés, 'mode' = 'family' | 'parents'
 ```
 Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`). L'ancienne colonne `recurring` (0/1) est convertie
 une fois en `frequency`, puis n'est plus utilisée.
@@ -64,17 +70,17 @@ une fois en `frequency`, puis n'est plus utilisée.
 `color` : couleur vive choisie dans `MEMBER_COLORS`, affichée adoucie (`softColor`, mélange avec du blanc).
 
 ## API
-- `GET /api/board` → `{ members, tasks, lang }` (chaque tâche porte ses `memberIds`)
+- `GET /api/board` → `{ members, tasks, lang, mode }` (chaque tâche porte ses `memberIds`)
 - `POST /api/tasks`, `PATCH /api/tasks/:id` (y compris `done`), `DELETE /api/tasks/:id`
 - `PUT /api/tasks/:id/members` `{ memberIds }`
 - `POST /api/members`, `PATCH /api/members/:id`, `DELETE /api/members/:id`
-- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` (tirage au sort → `{ lang, assignments: [taskId, memberIds][] }`), `GET /photos/:file`, `GET /api/health`
+- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` `{ mode, taskIds }` (démarre une session → `{ lang, assignments: [taskId, memberIds][] }`), `PUT /api/mode` `{ mode }`, `GET /photos/:file`, `GET /api/health`
 - Inutilisées par l'interface : `PUT /api/tasks/order`, `PUT /api/members/order` `{ ids }`, `GET /api/photos`, `POST /api/photos` (multipart `file`, 5 Mo)
 - `POST /api/login` `{ code }` (seulement si `FAMILY_CODE` est défini ; tout le reste de `/api` et `/photos` répond 401 sans cookie, sauf `/api/health`)
 
 ## Remise à zéro
 `dueResetDate(now)` renvoie la date de la dernière échéance de `RESET_TIME` déjà passée.
-Si `meta.last_reset` est plus ancien, les tâches quotidiennes repassent à « À faire », et les hebdomadaires aussi si un
+Si `meta.last_reset` est plus ancien, les tâches quotidiennes finies redeviennent à faire et quittent le tableau, et les hebdomadaires aussi si un
 dimanche est passé depuis (`lastSunday`). Les attributions sont conservées et les tâches « de temps en temps » ne sont pas
 touchées. La remise à zéro manuelle ne concerne que les tâches quotidiennes. Vérification au démarrage (rattrapage) puis chaque minute.
 

@@ -1,6 +1,6 @@
-import type { Board, Lang, MemberFields, MemberInput, TaskFields, TaskInput } from '../../shared/types.ts';
+import type { Board, Lang, MemberFields, MemberInput, Mode, TaskFields, TaskInput } from '../../shared/types.ts';
 
-/** Résultat des deux dés : langue prioritaire, puis [id de tâche, ids des membres tirés]. */
+/** Résultat d'un tirage : langue prioritaire (inchangée entre parents), puis [id de tâche, ids des membres tirés]. */
 export interface DrawResult {
   lang: Lang;
   assignments: [number, number[]][];
@@ -33,5 +33,6 @@ export const api = {
   updateMember: (id: number, patch: Partial<MemberFields>) => request('PATCH', `/api/members/${id}`, patch),
   remove: (table: Table, id: number) => request('DELETE', `/api/${table}/${id}`),
   reset: () => request('POST', '/api/reset'),
-  draw: () => request<DrawResult>('POST', '/api/draw'),
+  draw: (mode: Mode, taskIds: number[]) => request<DrawResult>('POST', '/api/draw', { mode, taskIds }),
+  setMode: (mode: Mode) => request('PUT', '/api/mode', { mode }),
 };

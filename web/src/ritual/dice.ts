@@ -8,9 +8,9 @@ const PATHS: Record<number, number[]> = {
 };
 const MAX_HEADS = 6;
 
-/** Membres qui peuvent être tirés : leur rôle est demandé par au moins une tâche « À faire ». */
-export const participants = ({ members, tasks }: Board): Member[] =>
-  members.filter((m) => tasks.some((task) => !task.done && CREW_ROLES[task.crew].includes(m.role)));
+/** Membres qui peuvent être tirés : leur rôle est demandé par au moins une tâche choisie. */
+export const participants = ({ members, tasks }: Pick<Board, 'members' | 'tasks'>, ids: number[]): Member[] =>
+  members.filter((m) => tasks.some((task) => ids.includes(task.id) && CREW_ROLES[task.crew].includes(m.role)));
 
 export interface Head {
   member: Member;
