@@ -1,4 +1,5 @@
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
+import { challengesFor, nextChallenge, pickFunTask } from '../shared/challenges.ts';
 import { drawAssignments } from '../shared/draw.ts';
 import {
   NO_GAME, type Board, type Frequency, type Game, type Lang, type Member, type MemberInput, type MemberFields,
@@ -148,13 +149,34 @@ export function getBoard(db: Db): Board {
 
 function getGame(db: Db): Game {
   const saved = getMeta(db, 'game');
-  return saved === undefined ? NO_GAME : (JSON.parse(saved) as Game); // écrit uniquement par setGame
+  // Écrit uniquement par setGame ; NO_GAME complète les champs absents des parties enregistrées avant leur ajout.
+  return saved === undefined ? NO_GAME : { ...NO_GAME, ...(JSON.parse(saved) as Partial<Game>) };
 }
 
 const setGame = (db: Db, game: Game): void => setMeta(db, 'game', JSON.stringify(game));
 
 /** Arrête la partie en cours ; ses tâches restent sur le tableau. */
 export const stopGame = (db: Db): void => setGame(db, { ...getGame(db), stopped: true });
+
+/**
+ * Lance le dé rigolo et renvoie le rang du défi (le même si le dé a déjà été lancé, par exemple sur un autre écran).
+ * null si la partie n'a pas de dé à lancer. `meta.challenges` retient les défis sortis : { id de tâche: rangs }.
+ */
+export function rollChallenge(db: Db): number | null {
+  const game = getGame(db);
+  const { fun } = game;
+  if (!fun || game.stopped) return null;
+  if (fun.challenge !== null) return fun.challenge;
+  const task = getBoard(db).tasks.find((t) => t.id === fun.taskId);
+  if (!task || !task.picked || task.done) return null;
+  return transaction(db, () => {
+    const history = JSON.parse(getMeta(db, 'challenges') ?? '{}') as Record<string, number[]>;
+    const { challenge, used } = nextChallenge(history[task.id] ?? [], challengesFor(task).length);
+    setMeta(db, 'challenges', JSON.stringify({ ...history, [task.id]: used }));
+    setGame(db, { ...game, fun: { ...fun, challenge } });
+    return challenge;
+  });
+}
 
 // ---------- écriture ----------
 
@@ -226,8 +248,13 @@ export function startSession(db: Db, mode: Mode, ids: number[], lang?: Lang): Ma
     for (const id of ids) pick.run(id);
     setMeta(db, 'mode', mode);
     if (lang) setMeta(db, 'lang', lang);
-    if (mode === 'family') setGame(db, { count: getGame(db).count + 1, taskIds: ids, stopped: false });
-    else stopGame(db);
+    if (mode === 'family') {
+      const taskId = pickFunTask(getBoard(db).tasks, ids);
+      const fun = taskId === null ? null : { taskId, challenge: null };
+      setGame(db, { count: getGame(db).count + 1, taskIds: ids, stopped: false, fun });
+    } else {
+      stopGame(db);
+    }
     const assignments = drawAssignments(getBoard(db), ids, mode);
     assignments.forEach((memberIds, taskId) => replaceTaskMembers(db, taskId, memberIds));
     return assignments;

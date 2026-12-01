@@ -4,6 +4,7 @@ import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
+import { challengesFor, type Challenge } from '../../../shared/challenges.ts';
 import { drawAssignments } from '../../../shared/draw.ts';
 import { diceRollers, gameProgress, isPlaying, pickTasks, withChild } from '../../../shared/session.ts';
 import type { Board, Lang, Member, Mode, Task } from '../../../shared/types.ts';
@@ -13,6 +14,7 @@ import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound, playMeo
 import { Adventure, WALK_MS } from './Adventure.tsx';
 import { participants } from './dice.ts';
 import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
+import { FunDie } from './FunDie.tsx';
 import { Party, PARTY_TEXT, type PartyKind } from './Party.tsx';
 import { both, ordered, t, yourTurn } from '../i18n.ts';
 import { say } from '../speech.ts';
@@ -38,6 +40,9 @@ const ROLL_MS = 1800;
 const TASKS_ROLL_MS = 2800;
 const LANDED_MS = 1400;
 const ROLL_TICK_MS = 150;
+/** Le dé rigolo tourne, puis le défi reste affiché en grand (ou jusqu'à ce qu'on le touche). */
+const FUN_ROLL_MS = 3000;
+const FUN_SHOWN_MS = 6000;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -56,6 +61,8 @@ export function Ritual({ board, mutate, setPaused }: Props) {
   /** Reprend le tirage quand le deuxième dé est touché. */
   const secondRoll = useRef<(() => void) | null>(null);
   const [party, setParty] = useState<PartyKind | null>(null);
+  /** Dé rigolo affiché en grand ; `challenge` est null tant qu'il tourne. */
+  const [funView, setFunView] = useState<{ task: Task; challenge: Challenge | null } | null>(null);
   const [phase, setPhase] = useState<RollPhase | null>(null);
   /** Langue sortie au premier dé, affichée avant que le tableau ne soit rechargé. */
   const [rolledLang, setRolledLang] = useState<Lang | null>(null);
@@ -69,6 +76,12 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     const timer = setInterval(() => setPreview(drawAssignments(board, rolledIds, 'family')), ROLL_TICK_MS);
     return () => clearInterval(timer);
   }, [phase, board, rolledIds]);
+
+  useEffect(() => {
+    if (!funView?.challenge) return;
+    const timer = setTimeout(() => setFunView(null), FUN_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [funView]);
 
   // Léger délai d'appui au doigt pour laisser le défilement fonctionner.
   const sensors = useSensors(
@@ -166,6 +179,23 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     });
   }
 
+  function showChallenge(task: Task, index: number) {
+    const challenge = challengesFor(task)[index];
+    setFunView({ task, challenge });
+    say(challenge, lang);
+  }
+
+  /** Lance le dé rigolo ; s'il a déjà été lancé, montre et relit son défi. */
+  function tapFunDie(task: Task, drawn: number | null) {
+    if (funView) return;
+    if (drawn !== null) return showChallenge(task, drawn);
+    setFunView({ task, challenge: null });
+    void mutate(async () => {
+      const [{ challenge }] = await Promise.all([api.rollChallenge(), wait(FUN_ROLL_MS)]);
+      showChallenge(task, challenge);
+    }).catch(() => setFunView(null)); // tâche finie ou partie arrêtée entre-temps : on referme
+  }
+
   function startSession(mode: Mode, ids: number[]) {
     setChoosing(null);
     if (mode === 'family') prepareDice(ids);
@@ -204,6 +234,14 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     if (task && event.over) setDone(task, event.over.id === 'done');
   }
 
+  /** Le dé rigolo du post-it, s'il l'a : un seul par partie, dès que les grands dés sont rangés. */
+  function funFor(task: Task) {
+    const { fun, stopped } = board.game;
+    if (!fun || fun.taskId !== task.id || stopped || phase !== null) return undefined;
+    const emoji = fun.challenge === null ? null : challengesFor(task)[fun.challenge]?.emoji ?? null;
+    return { emoji, onTap: () => tapFunDie(task, fun.challenge) };
+  }
+
   const renderColumn = (kind: ColumnKind) => {
     const tasks = onBoard.filter((task) => task.done === (kind === 'done'));
     return (
@@ -240,6 +278,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
             members={assignedMembers(board, { ...task, memberIds: preview?.get(task.id) ?? task.memberIds })}
             lang={lang}
             celebrate={celebrated === task.id}
+            fun={funFor(task)}
             onOpen={() => openPicker(task)}
             onMove={() => setDone(task, !task.done)}
           />
@@ -300,6 +339,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
           onCancel={() => setPhase(null)}
         />
       )}
+      {funView && <FunDie {...funView} lang={lang} onClose={() => setFunView(null)} />}
       {party && <Party kind={party} members={board.members} lang={lang} onClose={() => setParty(null)} />}
       {choosing && (
         <TaskChooser

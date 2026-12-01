@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pickTasks } from '../shared/session.ts';
 import {
-  createMember, createTask, deleteRow, getBoard, openDb, reorder, setTaskMembers, startSession, updateMember, updateTask, type Db,
+  createMember, createTask, deleteRow, getBoard, openDb, reorder, setMeta, setTaskMembers, startSession, updateMember, updateTask, type Db,
 } from './db.ts';
 
 let db: Db;
@@ -118,6 +118,11 @@ describe('adulte / enfant', () => {
     updateMember(db, lea, { role: 'adult' });
     expect(task(id)?.crew).toBe('child_adult');
     expect(getBoard(db).members.find((m) => m.id === lea)?.role).toBe('adult');
+  });
+
+  it('relit une partie enregistrée avant l’ajout du dé rigolo', () => {
+    setMeta(db, 'game', JSON.stringify({ count: 3, taskIds: [1], stopped: false }));
+    expect(getBoard(db).game).toEqual({ count: 3, taskIds: [1], stopped: false, fun: null });
   });
 
   it('supprimer une tâche suivie retire seulement le lien', () => {

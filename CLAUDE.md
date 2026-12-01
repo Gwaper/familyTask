@@ -25,6 +25,7 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Un dé par enfant (`diceRollers`) : chaque dé attend que l'enfant affiché au-dessus (appelé par son prénom à voix haute) le touche. Les enfants échangent leurs dés à chaque partie (`meta.game.count`) ; un enfant seul lance les deux. Le serveur fait les deux tirages au premier lancer ; « Annuler » n'est possible qu'avant.
 - Fin de partie (`isPlaying`, `ritual/Party.tsx`) : la fête démarre quand les tâches avec un enfant choisies pour cette partie sont finies. Les tâches d'adulte et celles restées d'une partie précédente ne comptent pas. « On s'arrête là » (avec confirmation) lance une petite fête ; les tâches restantes sont gardées. Une session parents arrête aussi la partie, sans toucher à l'ordre des enfants.
 - Aventure de Pastis et Mantequilla (`ritual/Adventure.tsx`), premier des quatre univers prévus (puis jardin, coffre et tope-là, à tour de rôle) : en bas du tableau, les deux chats avancent d'une étape à chaque tâche finie avec un enfant (`gameProgress`), avec un petit miaou, jusqu'à leur maison ; la fête démarre à leur arrivée. Même règle pour tous les univers : une tâche finie = une étape. Rien ne dit quel chat est lequel.
+- Dé rigolo (`shared/challenges.ts`, `ritual/FunDie.tsx`) : un seul par partie, sur le post-it d'une tâche avec un enfant tirée au hasard (`game.fun`). On le touche au moment de commencer la tâche ; le défi reste en image sur le post-it (un tap le remontre et le relit). Facultatif : rien n'est bloqué si on ne le lance pas. 4 défis par tâche (retrouvés par le nom français, sinon passe-partout), qui passent tous avant de revenir (`meta.challenges`). Un défi = une façon de faire (voix, bruit, petit rôle), jamais une étape en plus ni une course.
 - Voix : dans la langue tirée, sinon l'autre langue si le texte ou la voix manque (`chooseSpeech`). Dans ⚙️, 🔊 vérifie toujours l'espagnol.
 - Images : emojis uniquement dans l'interface (plus d'envoi de photos ; le serveur sert encore les photos déjà attribuées).
 - Pas de réordonnancement dans l'interface (les routes `/order` existent mais ne sont plus appelées).
@@ -49,6 +50,7 @@ server/db.ts           schéma, seed, requêtes
 server/familyTasks.ts  liste des tâches de la famille et son import unique
 server/reset.ts        logique de remise à zéro (fonctions pures + application)
 shared/session.ts      règles d'une session : tâches choisies, conditions de départ (fonctions pures)
+shared/challenges.ts   défis du dé rigolo et leur tirage (fonctions pures)
 shared/links.ts        règle des tâches liées (fonction pure)
 shared/draw.ts         tirage au sort équilibré (fonction pure, aussi utilisée pour l'animation du dé)
 server/validate.ts     lecture des corps JSON
@@ -68,7 +70,7 @@ tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|
       same_as → tasks SET NULL, picked 0/1, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
 meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = nombre de lots importés, 'family_crews' = '1', 'mode' = 'family' | 'parents',
-                      -- 'game' = JSON { count, taskIds, stopped }
+                      -- 'game' = JSON { count, taskIds, stopped, fun }, 'challenges' = JSON { id de tâche: rangs des défis sortis }
 ```
 Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`). L'ancienne colonne `recurring` (0/1) est convertie
 une fois en `frequency`, puis n'est plus utilisée.
@@ -81,7 +83,7 @@ une fois en `frequency`, puis n'est plus utilisée.
 - `POST /api/tasks`, `PATCH /api/tasks/:id` (y compris `done`), `DELETE /api/tasks/:id`
 - `PUT /api/tasks/:id/members` `{ memberIds }`
 - `POST /api/members`, `PATCH /api/members/:id`, `DELETE /api/members/:id`
-- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` `{ mode, taskIds }` (démarre une session → `{ lang, assignments: [taskId, memberIds][] }`), `PUT /api/mode` `{ mode }`, `POST /api/game/stop`, `GET /photos/:file`, `GET /api/health`
+- `POST /api/reset` (remise à zéro manuelle), `POST /api/draw` `{ mode, taskIds }` (démarre une session → `{ lang, assignments: [taskId, memberIds][] }`), `PUT /api/mode` `{ mode }`, `POST /api/game/stop`, `POST /api/game/challenge` (dé rigolo → `{ challenge }`), `GET /photos/:file`, `GET /api/health`
 - Inutilisées par l'interface : `PUT /api/tasks/order`, `PUT /api/members/order` `{ ids }`, `GET /api/photos`, `POST /api/photos` (multipart `file`, 5 Mo)
 - `POST /api/login` `{ code }` (seulement si `FAMILY_CODE` est défini ; tout le reste de `/api` et `/photos` répond 401 sans cookie, sauf `/api/health`)
 

@@ -54,7 +54,7 @@ interface BigDieProps {
   roller?: Member;
   lang: Lang;
   caption?: string;
-  onRoll: () => void;
+  onRoll?: () => void;
   children: ReactNode;
 }
 
@@ -62,7 +62,7 @@ interface BigDieProps {
  * Gros dé : quand `state` vaut 'ready', il se lance en le touchant (tête et texte compris).
  * Il tourne tant que `state` vaut 'rolling', puis atterrit avec une gerbe de confettis.
  */
-function BigDie({ state, roller, lang, caption, onRoll, children }: BigDieProps) {
+export function BigDie({ state, roller, lang, caption, onRoll, children }: BigDieProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const invite = roller ? yourTurn(roller.name) : t.tapDie;
   const text = state === 'ready' ? ordered(invite, lang).main : caption;

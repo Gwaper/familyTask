@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import type { MemberInput, TaskInput } from '../shared/types.ts';
 import {
   createMember, createTask, deleteRow, getBoard, reorder, resetTasks,
-  setMeta, setTaskMembers, startSession, stopGame, updateMember, updateTask, type Db, type OrderedTable,
+  setMeta, setTaskMembers, rollChallenge, startSession, stopGame, updateMember, updateTask, type Db, type OrderedTable,
 } from './db.ts';
 import { drawLang } from '../shared/draw.ts';
 import { canFollow } from '../shared/links.ts';
@@ -118,6 +118,10 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
   app.post('/api/game/stop', (c) => {
     stopGame(db);
     return ok(c);
+  });
+  app.post('/api/game/challenge', (c) => {
+    const challenge = rollChallenge(db);
+    return challenge === null ? notFound(c) : c.json({ challenge });
   });
   app.put('/api/mode', async (c) => {
     const mode = readMode(await jsonBody(c));

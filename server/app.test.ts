@@ -79,17 +79,40 @@ describe('API', () => {
 
   it('retient la partie en cours, son arrêt, et ne compte pas les sessions parents', async () => {
     const [a, b] = (await board()).tasks.map((t) => t.id);
-    expect((await board()).game).toEqual({ count: 0, taskIds: [], stopped: false });
+    expect((await board()).game).toEqual({ count: 0, taskIds: [], stopped: false, fun: null });
     await send('PATCH', `/api/tasks/${a}`, { crew: 'child' });
     await send('POST', '/api/draw', { mode: 'family', taskIds: [a] });
-    expect((await board()).game).toEqual({ count: 1, taskIds: [a], stopped: false });
+    expect((await board()).game).toEqual({ count: 1, taskIds: [a], stopped: false, fun: { taskId: a, challenge: null } });
     expect((await send('POST', '/api/game/stop')).status).toBe(200);
-    expect((await board()).game).toEqual({ count: 1, taskIds: [a], stopped: true });
+    expect((await board()).game).toMatchObject({ count: 1, taskIds: [a], stopped: true });
     expect((await board()).tasks[0]).toMatchObject({ picked: true, done: false });
     await send('POST', '/api/draw', { mode: 'family', taskIds: [a, b] });
-    expect((await board()).game).toEqual({ count: 2, taskIds: [a, b], stopped: false });
+    expect((await board()).game).toMatchObject({ count: 2, taskIds: [a, b], stopped: false });
     await send('POST', '/api/draw', { mode: 'parents', taskIds: [b] });
-    expect((await board()).game).toEqual({ count: 2, taskIds: [a, b], stopped: true });
+    expect((await board()).game).toMatchObject({ count: 2, taskIds: [a, b], stopped: true });
+  });
+
+  it('lance le dé rigolo une fois par partie, et fait passer les 4 défis avant d’en revoir un', async () => {
+    const [a] = (await board()).tasks.map((t) => t.id);
+    const roll = () => send('POST', '/api/game/challenge');
+    expect((await roll()).status).toBe(404); // aucune partie
+    await send('PATCH', `/api/tasks/${a}`, { crew: 'child' });
+    const drawn: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      await send('POST', '/api/draw', { mode: 'family', taskIds: [a] });
+      const { challenge } = await (await roll()).json();
+      expect(await (await roll()).json()).toEqual({ challenge }); // déjà lancé : même défi
+      expect((await board()).game.fun).toEqual({ taskId: a, challenge });
+      drawn.push(challenge);
+    }
+    expect(drawn.sort()).toEqual([0, 1, 2, 3]);
+
+    await send('POST', '/api/draw', { mode: 'family', taskIds: [a] });
+    await send('PATCH', `/api/tasks/${a}`, { done: true });
+    expect((await roll()).status).toBe(404); // tâche déjà finie
+    await send('PATCH', `/api/tasks/${a}`, { done: false });
+    await send('POST', '/api/game/stop');
+    expect((await roll()).status).toBe(404); // partie arrêtée
   });
 
   it('refuse une session sans tâche valide, ou en famille sans tâche avec un enfant', async () => {

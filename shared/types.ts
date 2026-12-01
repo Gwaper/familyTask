@@ -17,8 +17,10 @@ export interface Game {
   taskIds: number[];
   /** Arrêtée avant la fin (« On s'arrête là »), ou remplacée par une session parents. */
   stopped: boolean;
+  /** Dé rigolo : la tâche qui l'a, et le rang du défi sorti (null tant que le dé n'est pas lancé). */
+  fun: { taskId: number; challenge: number | null } | null;
 }
-export const NO_GAME: Game = { count: 0, taskIds: [], stopped: false };
+export const NO_GAME: Game = { count: 0, taskIds: [], stopped: false, fun: null };
 
 export const MEMBER_ROLES = ['adult', 'child'] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];

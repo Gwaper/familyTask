@@ -34,6 +34,7 @@ export const api = {
   remove: (table: Table, id: number) => request('DELETE', `/api/${table}/${id}`),
   reset: () => request('POST', '/api/reset'),
   draw: (mode: Mode, taskIds: number[]) => request<DrawResult>('POST', '/api/draw', { mode, taskIds }),
+  rollChallenge: () => request<{ challenge: number }>('POST', '/api/game/challenge'),
   stopGame: () => request('POST', '/api/game/stop'),
   setMode: (mode: Mode) => request('PUT', '/api/mode', { mode }),
 };
