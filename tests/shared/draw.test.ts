@@ -5,7 +5,7 @@ import { canFollow } from '../../shared/links.ts';
 
 const member = (id: number, role: MemberRole): Member => ({ id, name: `m${id}`, color: '#000', avatar: '🙂', role, position: id });
 const task = (id: number, crew: TaskCrew, done = false): Task => ({
-  id, nameFr: `t${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew, sameAs: null, picked: true, position: id, memberIds: [],
+  id, nameFr: `t${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew, sameAs: null, picked: true, lastDone: null, position: id, memberIds: [],
 });
 
 const papa = member(1, 'adult');

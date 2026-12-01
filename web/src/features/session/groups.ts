@@ -1,9 +1,13 @@
+import { oldestFirst } from '../../../../shared/due.ts';
 import type { Board, Member, Task } from '../../../../shared/types.ts';
 
 export type ChooserGroup = 'onBoard' | 'weekly' | 'others' | 'done';
 
-/** Tâches à choisir, dans l'ordre d'affichage : restées sur le tableau, hebdomadaires, autres, déjà faites. */
-export function chooserGroups(tasks: Task[]): [ChooserGroup, Task[]][] {
+/**
+ * Tâches à choisir, dans l'ordre d'affichage : restées sur le tableau, hebdomadaires (la plus ancienne d'abord),
+ * autres, déjà faites.
+ */
+export function chooserGroups(tasks: Task[], today: string): [ChooserGroup, Task[]][] {
   const groupOf = (task: Task): ChooserGroup => {
     if (task.done) return 'done';
     if (task.picked) return 'onBoard';
@@ -11,7 +15,10 @@ export function chooserGroups(tasks: Task[]): [ChooserGroup, Task[]][] {
   };
   const order: ChooserGroup[] = ['onBoard', 'weekly', 'others', 'done'];
   return order
-    .map((group): [ChooserGroup, Task[]] => [group, tasks.filter((task) => groupOf(task) === group)])
+    .map((group): [ChooserGroup, Task[]] => {
+      const list = tasks.filter((task) => groupOf(task) === group);
+      return [group, group === 'weekly' ? oldestFirst(list, today) : list];
+    })
     .filter(([, list]) => list.length > 0);
 }
 

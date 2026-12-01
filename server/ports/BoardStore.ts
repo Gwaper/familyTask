@@ -25,6 +25,11 @@ export interface BoardStore {
   setTaskMembers(taskId: number, memberIds: number[]): boolean;
   /** Réordonne selon la liste d'ids fournie (position = index dans la liste). */
   reorder(table: OrderedTable, ids: number[]): void;
+  /**
+   * Note le jour où une tâche est finie. Si elle est remise à faire le jour même (erreur), la date d'avant revient.
+   * Une tâche remise à faire plus tard, par la remise à zéro ou par une nouvelle session, garde sa date.
+   */
+  recordDone(id: number, done: boolean, today: string): void;
 
   /**
    * Les tâches finies de cette fréquence sont de nouveau à faire : elles quittent le tableau et redeviennent

@@ -5,10 +5,11 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import { ORDERED_TABLES, type DrawResult } from '../../../shared/types.ts';
 import { drawLang } from '../../../shared/draw.ts';
+import { localDate } from '../../../shared/due.ts';
 import { canFollow } from '../../../shared/links.ts';
 import { canStart } from '../../../shared/session.ts';
 import { rollChallenge, startSession, stopGame } from '../../application/session.ts';
-import { recordStep } from '../../application/universe.ts';
+import { updateTask } from '../../application/tasks.ts';
 import type { BoardStore } from '../../ports/BoardStore.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
 import {
@@ -20,6 +21,8 @@ export interface AppOptions {
   photosDir: string;
   /** Dossier du front buildé, relatif au répertoire courant. Absent en dev (Vite sert le front). */
   staticDir?: string;
+  /** Date du jour (« AAAA-MM-JJ ») dans le fuseau de la famille, pour noter quand une tâche est finie. */
+  today?: () => string;
   /** Code famille exigé pour l'API et les photos. Absent : accès libre (dev, tests). */
   familyCode?: string;
 }
@@ -43,7 +46,7 @@ const ok = (c: Context) => c.json({ ok: true });
 const idParam = (c: Context): number => Number(c.req.param('id'));
 const jsonBody = (c: Context): Promise<unknown> => c.req.json().catch(() => null);
 
-export function createApp({ store, photosDir, staticDir, familyCode }: AppOptions): Hono {
+export function createApp({ store, photosDir, staticDir, familyCode, today = localDate }: AppOptions): Hono {
   const app = new Hono();
 
   if (familyCode) {
@@ -82,8 +85,7 @@ export function createApp({ store, photosDir, staticDir, familyCode }: AppOption
   app.patch('/api/tasks/:id', async (c) => {
     const fields = readTask(await jsonBody(c), false);
     if (!fields || !validLink(fields.sameAs, idParam(c))) return badRequest(c);
-    if (!store.updateTask(idParam(c), fields)) return notFound(c);
-    if (fields.done) recordStep(store, idParam(c));
+    if (!updateTask(store, idParam(c), fields, today())) return notFound(c);
     return ok(c);
   });
   app.put('/api/tasks/:id/members', async (c) => {

@@ -3,7 +3,7 @@ import { NO_GAME, type Board, type Task } from '../../../../shared/types.ts';
 import { assignedMembers, patchTask, toggleId } from '../../../../web/src/common/lib/board.ts';
 
 const task = (id: number, done: boolean, memberIds: number[] = []): Task =>
-  ({ id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew: 'adult', sameAs: null, picked: true, position: id, memberIds });
+  ({ id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew: 'adult', sameAs: null, picked: true, lastDone: null, position: id, memberIds });
 const board: Board = {
   members: [
     { id: 1, name: 'Papa', color: '#000', avatar: '👨', role: 'adult', position: 0 },

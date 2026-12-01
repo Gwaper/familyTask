@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ordered } from '../../../../web/src/common/lib/i18n.ts';
+import { lastDoneText, ordered } from '../../../../web/src/common/lib/i18n.ts';
 
 describe('ordered', () => {
   const todo = { fr: 'À faire', es: 'Por hacer' };
@@ -15,5 +15,14 @@ describe('ordered', () => {
 
   it('n’affiche pas deux fois un texte identique', () => {
     expect(ordered({ fr: 'OK', es: 'OK' }, 'es')).toEqual({ main: 'OK', sub: '' });
+  });
+});
+
+describe('lastDoneText', () => {
+  it('dit quand la tâche a été faite, dans les deux langues', () => {
+    expect([null, 0, 1, 9].map((days) => lastDoneText(days).fr)).toEqual([
+      'Aucune date notée', 'Faite aujourd’hui', 'Faite hier', 'Faite il y a 9 jours',
+    ]);
+    expect(lastDoneText(9).es).toBe('Hecha hace 9 días');
   });
 });
