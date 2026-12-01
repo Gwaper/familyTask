@@ -9,7 +9,7 @@ Une constante qui décrit du **contenu** (ce que la famille voit ou fait) et pas
 
 Exemples de contenu : tâches proposées, réglages choisis par la famille, données de départ, défis, surprises.
 Restent dans leur fichier : les constantes techniques (`SCHEMA`, `IMAGE_TYPES`, durées d'animation, noms de cookie…)
-et les textes d'interface, qui vont tous dans `web/src/i18n.ts`.
+et les textes d'interface, qui vont tous dans `web/src/common/lib/i18n.ts`.
 
 ## Règles
 - Un fichier de `content/` ne contient que des données et leurs types : aucune logique, aucun accès à la base.

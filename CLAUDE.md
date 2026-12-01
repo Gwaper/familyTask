@@ -26,7 +26,7 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Les 13 tâches de la famille (`server/content/familyTasks.ts`, import : `server/application/familyTasks.ts`) sont importées par lots, une seule fois chacun, au démarrage du serveur (`meta.family_tasks` = nombre de lots importés ; nouvelle tâche = nouveau lot) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
 - Réglages « Qui peut la faire ? » choisis par la famille (`applyFamilyCrews`, `meta.family_crews`) : appliqués une seule fois au démarrage, après l'import, et seulement aux tâches encore sur « Un adulte ».
 - Les prénoms des enfants ne sont jamais écrits dans le dépôt (public) : ils viennent de ⚙️.
-- Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
+- Deux grands dés au milieu du tableau pendant le tirage (`features/ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Un dé par enfant (`diceRollers`) : chaque dé attend que l'enfant affiché au-dessus (appelé par son prénom à voix haute) le touche. Les enfants échangent leurs dés à chaque partie (`meta.game.count`) ; un enfant seul lance les deux. Le serveur fait les deux tirages au premier lancer ; « Annuler » n'est possible qu'avant.
 - Fin de partie (`isPlaying`, `ritual/Party.tsx`) : la fête démarre quand les tâches avec un enfant choisies pour cette partie sont finies. Les tâches d'adulte et celles restées d'une partie précédente ne comptent pas. « On s'arrête là » (avec confirmation) lance une petite fête ; les tâches restantes sont gardées. Une session parents arrête aussi la partie, sans toucher à l'ordre des enfants.
 - Univers (`ritual/Adventure.tsx`, `server/application/universe.ts`) : un par partie, à tour de rôle (chats → jardin → coffre → tope-là ; `nextUniverse`), en bas du tableau. Même règle pour tous : une tâche finie avec un enfant = une étape (`gameProgress`), tout est fini = la fête. Textes : `UNIVERSE_TEXTS`.
@@ -67,13 +67,15 @@ shared/                         domaine commun front/back (fonctions pures)
   links.ts                      règle des tâches liées
   draw.ts                       tirage au sort équilibré (aussi utilisé pour l'animation du dé)
 tests/                          TOUS les tests, même arborescence que les sources (règles : .claude/rules/tests.md)
-web/src/i18n.ts        TOUS les textes de l'interface ({ fr, es })
-web/src/Bi.tsx         libellé bilingue des boutons (espagnol plus petit que le français)
-web/src/icons.tsx      icônes dessinées en SVG (flèche, haut-parleur, coche, dé, crayon…)
-web/src/ritual/        vue rituel (par défaut) ; postit.ts = couleur et inclinaison de chaque post-it
-web/src/session/       choix des tâches, commun à la famille et aux parents
-web/src/parents/       session parents
-web/src/manage/        vue gestion (/gestion ou /manage)
+web/src/                        écran, par fonctionnalité (règles : .claude/rules/front-architecture.md)
+  app/                          main.tsx, App.tsx, routes.ts, Login.tsx
+  features/ritual/              vue rituel (par défaut) ; postit.ts = couleur et inclinaison de chaque post-it
+  features/session/             choix des tâches, commun à la famille et aux parents
+  features/parents/             session parents
+  features/manage/              vue gestion (/gestion ou /manage)
+  common/ui/                    Bi.tsx (libellé bilingue, espagnol plus petit), icons.tsx (SVG), Picture.tsx, CatsIcon.tsx
+  common/lib/                   i18n.ts (TOUS les textes, { fr, es }), api.ts, useBoard.ts, boardActions.ts, board.ts,
+                                celebrate.ts (sons, confettis), speech.ts, emojis.ts
 ```
 
 ## Schéma SQLite

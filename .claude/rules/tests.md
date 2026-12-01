@@ -4,7 +4,7 @@
   testé (`web/src/` devient `tests/web/`).
   - `server/application/session.ts` → `tests/server/application/session.test.ts`
   - `shared/draw.ts` → `tests/shared/draw.test.ts`
-  - `web/src/ritual/cards.ts` → `tests/web/ritual/cards.test.ts`
+  - `web/src/features/ritual/cards.ts` → `tests/web/features/ritual/cards.test.ts`
 - `npm test` lance vitest sur `tests/**/*.test.ts` (`vitest.config.ts`).
 - Base de test : `memoryStore()` de `tests/helpers.ts` (SQLite en mémoire + données de départ, comme un premier
   démarrage). Un test qui doit relire la base sur disque utilise un fichier temporaire et `createSqliteStore(file)`.
