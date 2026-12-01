@@ -3,6 +3,11 @@
 Tableau de tâches familial bilingue FR/ES, 2 colonnes (« À faire / Por hacer », « Fini ! / ¡Terminado! »),
 utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfants qui ne lisent pas.
 
+## Commandes
+- `npm install` (Node 24+) · `npm run dev` (serveur sur :8090 + Vite) · `npm start` (serveur seul, sert `dist/web`)
+- `npm test` (Vitest, dossier `tests/`) · `npx tsc` (vérification des types ; pas de lint) · `npm run build` (tsc + Vite → `dist/web`)
+- Un seul package npm (pas de monorepo) : `server/` (Hono), `shared/` (commun front/back), `web/` (React), `tests/`.
+
 ## Décisions validées
 - Appareils : tablette Android, iPad, TV, PC tactile → la flèche sur chaque carte est l'alternative au drag & drop.
 - Remise à zéro quotidienne : `RESET_TIME=03:00`, fuseau `Europe/Paris`.

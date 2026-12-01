@@ -11,6 +11,7 @@ server/index.ts (assemblage)                    server/content/ (listes, lues pa
 - `node:sqlite` n'apparaît que dans `server/adapters/sqlite/`. `hono` n'apparaît que dans `server/adapters/http/`
   et dans `server/index.ts`.
 - `server/index.ts` est le seul endroit qui assemble les morceaux (store SQLite, cas d'usage, app Hono, minuterie).
+- Ces frontières sont vérifiées par `tests/architecture.test.ts` : s'il échoue, corriger l'import, jamais le test.
 
 ## Où mettre quoi
 | Besoin | Endroit |
