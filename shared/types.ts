@@ -92,6 +92,8 @@ export interface Task {
   sameAs: number | null;
   /** Posée sur le tableau (choisie pour une session) ; les autres tâches n'apparaissent que dans le choix. */
   picked: boolean;
+  /** Dernier jour où la tâche a été finie (« AAAA-MM-JJ »), modifiable dans ⚙️. null : aucune date connue. */
+  lastDone: string | null;
   position: number;
   memberIds: number[];
 }
@@ -109,7 +111,7 @@ export interface Board {
 
 export type MemberFields = Pick<Member, 'name' | 'color' | 'avatar' | 'role'>;
 export type MemberInput = Pick<Member, 'name' | 'color' | 'avatar'> & Partial<MemberFields>;
-export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'frequency' | 'done' | 'crew' | 'sameAs' | 'picked'>;
+export type TaskFields = Pick<Task, 'nameFr' | 'nameEs' | 'icon' | 'frequency' | 'done' | 'crew' | 'sameAs' | 'picked' | 'lastDone'>;
 export type TaskInput = Pick<Task, 'nameFr' | 'icon'> & Partial<TaskFields>;
 
 export const PHOTO_PREFIX = 'photo:';

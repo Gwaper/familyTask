@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Lang, Task, TaskInput } from '../../../shared/types.ts';
+import { localDate } from '../../../shared/due.ts';
 import { canFollow } from '../../../shared/links.ts';
 import { TASK_EMOJIS } from '../emojis.ts';
 import { Bi } from '../Bi.tsx';
@@ -28,13 +29,17 @@ export function TaskForm({ task, tasks, onSave, onCancel }: Props) {
   const [frequency, setFrequency] = useState(task?.frequency ?? 'daily');
   const [crew, setCrew] = useState(task?.crew ?? 'adult');
   const [sameAs, setSameAs] = useState(task?.sameAs ?? null);
+  const [lastDone, setLastDone] = useState(task?.lastDone ?? null);
   const leaders = tasks.filter((other) => canFollow(tasks, task?.id, other.id));
   const canSpeak = useCanSpeak();
   const setters = { fr: setNameFr, es: setNameEs };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (nameFr.trim()) onSave({ nameFr: nameFr.trim(), nameEs: nameEs.trim(), icon, frequency, crew, sameAs });
+    if (!nameFr.trim()) return;
+    // Date envoyée seulement si elle a changé ici : la tâche a pu être finie sur un autre écran entre-temps.
+    const dateChange = lastDone === (task?.lastDone ?? null) ? {} : { lastDone };
+    onSave({ nameFr: nameFr.trim(), nameEs: nameEs.trim(), icon, frequency, crew, sameAs, ...dateChange });
   };
 
   const nameField = (lang: Lang, label: Bilingual, value: string, extra?: ReactNode) => (
@@ -64,6 +69,12 @@ export function TaskForm({ task, tasks, onSave, onCancel }: Props) {
           </button>
         ))}
         <ChoiceGroup title={t.frequency} choices={FREQUENCY_CHOICES} value={frequency} onChange={setFrequency} />
+        {frequency === 'weekly' && (
+          <label className="field">
+            <span className="field-label">{both(t.lastDone)}</span>
+            <input type="date" value={lastDone ?? ''} max={localDate()} onChange={(e) => setLastDone(e.target.value || null)} />
+          </label>
+        )}
         <ChoiceGroup title={t.crew} choices={CREW_CHOICES} value={crew} onChange={setCrew} />
         {leaders.length > 0 && (
           <label className="field">

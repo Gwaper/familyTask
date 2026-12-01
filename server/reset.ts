@@ -7,7 +7,7 @@ export interface ResetConfig {
 }
 
 /** Date et heure locales d'un instant dans un fuseau : { date: "YYYY-MM-DD", time: "HH:MM" }. */
-function localParts(now: Date, timeZone: string): { date: string; time: string } {
+export function localParts(now: Date, timeZone: string): { date: string; time: string } {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
       timeZone,

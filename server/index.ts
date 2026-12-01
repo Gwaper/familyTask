@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
 import { applyFamilyCrews, importFamilyTasks } from './familyTasks.ts';
-import { applyDueReset, isValidTime, type ResetConfig } from './reset.ts';
+import { applyDueReset, isValidTime, localParts, type ResetConfig } from './reset.ts';
 
 const port = Number(process.env.PORT ?? 8090);
 const dataDir = process.env.DATA_DIR ?? './data/kanban';
@@ -30,7 +30,8 @@ checkReset(); // rattrapage si le serveur était éteint à l'heure prévue
 const timer = setInterval(checkReset, 60_000);
 
 const familyCode = process.env.FAMILY_CODE?.trim() || undefined;
-const app = createApp({ db, photosDir, familyCode, staticDir: existsSync(staticDir) ? staticDir : undefined });
+const today = () => localParts(new Date(), reset.timeZone).date;
+const app = createApp({ db, photosDir, familyCode, today, staticDir: existsSync(staticDir) ? staticDir : undefined });
 const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, () =>
   console.log(`Kanban familial sur http://0.0.0.0:${port} (données : ${dataDir}, remise à zéro : ${reset.time} ${reset.timeZone})`),
 );

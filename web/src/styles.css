@@ -199,6 +199,28 @@ img.picture { object-fit: cover; border-radius: 18%; }
   100% { transform: scale(1); }
 }
 
+/* Rappel des tâches hebdomadaires : jaune doux, jamais rouge. */
+.due-badge {
+  flex: none; padding: 3px 9px; border-radius: 999px; border: 2px solid #fff; background: #ffdf7e; color: #5c4300;
+  font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 2px 5px rgba(60, 35, 10, 0.25);
+}
+.last-done { font-size: 14px; color: #5b6170; }
+.tile .due-badge { position: absolute; top: -10px; left: -6px; pointer-events: none; }
+/* Dans la session parents, sous le nom, pour ne pas le serrer sur téléphone. */
+.parent-task .due-badge { align-self: flex-start; margin-top: 4px; color: #5c4300; font-size: 14px; }
+/* Sur le post-it, la pastille est posée sur le scotch, en haut au milieu. */
+.card .due-badge {
+  position: absolute; top: -13px; left: 50%; z-index: 1; translate: -50% 0; pointer-events: none;
+  font-size: calc(9px + 5px * var(--k, 1));
+}
+/* Nombre de tâches oubliées, sur le dé. */
+.draw-button { position: relative; }
+.due-count {
+  min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px; border: 2px solid #fff; display: grid; place-items: center;
+  background: #ffdf7e; color: #5c4300; font-size: 16px; font-weight: 800; line-height: 1; box-shadow: 0 2px 5px rgba(60, 35, 10, 0.3);
+}
+.draw-button .due-count { position: absolute; top: 2px; left: 0; pointer-events: none; }
+
 /* Serveur injoignable */
 .offline {
   position: fixed; top: 16px; left: 50%; translate: -50% 0; z-index: 90; width: max-content; max-width: calc(100vw - 32px);

@@ -4,7 +4,7 @@ import type { Task } from './types.ts';
 
 const task = (id: number, crew: Task['crew']): Task => ({
   id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done: false, frequency: 'once', crew,
-  sameAs: null, picked: true, position: id, memberIds: [],
+  sameAs: null, picked: true, lastDone: null, position: id, memberIds: [],
 });
 
 describe('challengesFor', () => {

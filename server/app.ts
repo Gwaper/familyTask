@@ -5,11 +5,12 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import type { MemberInput, SurpriseInput, TaskInput } from '../shared/types.ts';
 import {
-  createMember, createSurprise, createTask, deleteRow, getBoard, reorder, resetTasks,
+  createMember, createSurprise, createTask, deleteRow, getBoard, recordDone, reorder, resetTasks,
   setMeta, setTaskMembers, rollChallenge, startSession, stopGame, updateMember, updateSurprise, updateTask, type Db, type OrderedTable,
 } from './db.ts';
 import { drawLang } from '../shared/draw.ts';
 import { recordStep } from './universe.ts';
+import { localDate } from '../shared/due.ts';
 import { canFollow } from '../shared/links.ts';
 import { canStart } from '../shared/session.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
@@ -20,6 +21,8 @@ export interface AppOptions {
   photosDir: string;
   /** Dossier du front buildé, relatif au répertoire courant. Absent en dev (Vite sert le front). */
   staticDir?: string;
+  /** Date du jour (« AAAA-MM-JJ ») dans le fuseau de la famille, pour noter quand une tâche est finie. */
+  today?: () => string;
   /** Code famille exigé pour l'API et les photos. Absent : accès libre (dev, tests). */
   familyCode?: string;
 }
@@ -43,7 +46,7 @@ const ok = (c: Context) => c.json({ ok: true });
 const idParam = (c: Context): number => Number(c.req.param('id'));
 const jsonBody = (c: Context): Promise<unknown> => c.req.json().catch(() => null);
 
-export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions): Hono {
+export function createApp({ db, photosDir, staticDir, familyCode, today = localDate }: AppOptions): Hono {
   const app = new Hono();
 
   if (familyCode) {
@@ -83,8 +86,11 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
   app.patch('/api/tasks/:id', async (c) => {
     const fields = readTask(await jsonBody(c), false);
     if (!fields || !validLink(fields.sameAs, idParam(c))) return badRequest(c);
-    if (!updateTask(db, idParam(c), fields)) return notFound(c);
-    if (fields.done) recordStep(db, idParam(c));
+    const id = idParam(c);
+    const wasDone = getBoard(db).tasks.find((t) => t.id === id)?.done;
+    if (!updateTask(db, id, fields)) return notFound(c);
+    if (fields.done !== undefined && fields.done !== wasDone) recordDone(db, id, fields.done, today());
+    if (fields.done) recordStep(db, id);
     return ok(c);
   });
   app.put('/api/tasks/:id/members', async (c) => {
