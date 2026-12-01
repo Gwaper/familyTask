@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_GAME, type Board, type Task } from '../../../../shared/types.ts';
-import { assignedMembers, moveItem, patchTask, toggleId } from '../../../../web/src/common/lib/board.ts';
+import { assignedMembers, patchTask, toggleId } from '../../../../web/src/common/lib/board.ts';
 
 const task = (id: number, done: boolean, memberIds: number[] = []): Task =>
   ({ id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done, frequency: 'daily', crew: 'adult', sameAs: null, picked: true, position: id, memberIds });
@@ -33,9 +33,4 @@ describe('board', () => {
     expect(assignedMembers(board, board.tasks[0]).map((m) => m.name)).toEqual(['Papa', 'Léa']);
   });
 
-  it('moveItem', () => {
-    expect(moveItem(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
-    const items = ['a'];
-    expect(moveItem(items, 0, -1)).toBe(items);
-  });
 });

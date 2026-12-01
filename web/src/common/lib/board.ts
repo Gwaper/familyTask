@@ -13,12 +13,3 @@ export const toggleId = (ids: number[], id: number): number[] =>
 /** Membres attribués à une tâche, dans l'ordre d'affichage des membres. */
 export const assignedMembers = (board: Board, task: Task): Member[] =>
   board.members.filter((member) => task.memberIds.includes(member.id));
-
-/** Déplace un élément de `delta` places ; renvoie la liste inchangée si on sort des bornes. */
-export function moveItem<T>(items: T[], index: number, delta: number): T[] {
-  const target = index + delta;
-  if (target < 0 || target >= items.length) return items;
-  const next = [...items];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
