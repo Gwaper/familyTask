@@ -2,14 +2,19 @@
 
 let audio: AudioContext | undefined;
 
-function playNotes(frequencies: number[], step: number): void {
+function audioContext(): AudioContext | undefined {
   try {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') void audio.resume();
   } catch {
-    return; // pas de son sur cet appareil
+    return undefined; // pas de son sur cet appareil
   }
-  const ctx = audio;
+  return audio;
+}
+
+function playNotes(frequencies: number[], step: number): void {
+  const ctx = audioContext();
+  if (!ctx) return;
   frequencies.forEach((frequency, i) => {
     const start = ctx.currentTime + i * step;
     const osc = ctx.createOscillator();
@@ -33,6 +38,25 @@ export const playTickSound = () => playNotes([C6], 0);
 /** Un dé s'arrête : deux notes qui montent. */
 export const playLandSound = () => playNotes([G5, C6], 0.08);
 export const playAllDoneSound = () => playNotes([C5, E5, G5, C6, G5, C6], 0.13);
+
+/** Petit « miaou » : une note qui monte puis redescend. */
+export function playMeowSound(): void {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const start = ctx.currentTime + 0.35; // après le son de la tâche finie
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(520, start);
+  osc.frequency.exponentialRampToValueAtTime(920, start + 0.18);
+  osc.frequency.exponentialRampToValueAtTime(480, start + 0.55);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(0.25, start + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + 0.65);
+}
 
 const CONFETTI_COLORS = ['#ffcf33', '#4f7cff', '#22a55a', '#ff8a3d', '#b061ff', '#2ec4d6'];
 const CONFETTI_MS = 4000;

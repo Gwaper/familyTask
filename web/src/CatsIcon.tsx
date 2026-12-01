@@ -1,4 +1,4 @@
-/** Deux têtes de chats dessinées (une blanche, une marron) : aucun emoji ne montre un chat blanc. */
+/** Deux chats dessinés (un blanc, un marron), en icône ou en marche : aucun emoji ne montre un chat blanc. */
 
 interface Coat {
   fur: string;
@@ -35,6 +35,32 @@ export function CatsIcon({ size }: { size: number }) {
     <svg className="picture" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
       <CatHead coat={WHITE} transform="translate(0 4)" />
       <CatHead coat={BROWN} transform="translate(36 38)" />
+    </svg>
+  );
+}
+
+/** Chat entier qui marche vers la droite, dans un carré de 100 × 88. Les pattes sont animées par le CSS. */
+function WalkingCat({ coat, transform }: { coat: Coat; transform: string }) {
+  const leg = (x: number, pair: 'a' | 'b') => (
+    <rect className={`cat-leg cat-leg-${pair}`} x={x} y="62" width="9" height="22" rx="4.500" fill={coat.fur} />
+  );
+  return (
+    <g transform={transform} stroke={coat.line} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path className="cat-tail" fill="none" strokeWidth="9" d="M14 56C2 50 2 36 8 26" />
+      <path className="cat-tail" fill="none" stroke={coat.fur} strokeWidth="5.500" d="M14 56C2 50 2 36 8 26" />
+      {leg(18, 'a')}{leg(50, 'b')}
+      <ellipse cx="38" cy="58" rx="28" ry="17" fill={coat.fur} />
+      {leg(28, 'b')}{leg(40, 'a')}
+      <CatHead coat={coat} transform="translate(42 6) scale(0.88)" />
+    </g>
+  );
+}
+
+export function WalkingCats() {
+  return (
+    <svg className="walking-cats" viewBox="0 0 190 90" aria-hidden="true">
+      <WalkingCat coat={WHITE} transform="translate(0 2)" />
+      <WalkingCat coat={BROWN} transform="translate(90 2)" />
     </svg>
   );
 }

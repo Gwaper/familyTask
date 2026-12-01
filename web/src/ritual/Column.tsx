@@ -18,8 +18,6 @@ interface Props {
   /** Nombre de tâches du tableau, dans les deux colonnes : la taille des post-it ne change pas quand on les déplace. */
   count: number;
   action?: ReactNode;
-  /** Sous les post-it, toujours visible. */
-  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -50,7 +48,7 @@ function useCardStyle(count: number) {
   return { ref, style };
 }
 
-export function Column({ kind, lang, count, action, footer, children }: Props) {
+export function Column({ kind, lang, count, action, children }: Props) {
   const cards = useCardStyle(count);
   const { setNodeRef, isOver } = useDroppable({ id: kind });
   const { icon, text } = HEADER[kind];
@@ -66,7 +64,6 @@ export function Column({ kind, lang, count, action, footer, children }: Props) {
         {action && <span className="column-action">{action}</span>}
       </h2>
       <div ref={cards.ref} className="column-cards" style={cards.style}>{children}</div>
-      {footer}
     </section>
   );
 }

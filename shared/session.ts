@@ -23,9 +23,25 @@ export const pickTasks = (tasks: Task[], ids: number[]): Task[] =>
     return task.done ? { ...task, picked: false } : task;
   });
 
-/** La partie continue tant qu'une de ses tâches avec un enfant reste à faire (les tâches d'adulte ne comptent pas). */
-export const isPlaying = ({ tasks, game }: Pick<Board, 'tasks' | 'game'>): boolean =>
-  !game.stopped && tasks.some((task) => game.taskIds.includes(task.id) && task.picked && !task.done && withChild(task));
+export interface Progress {
+  done: number;
+  total: number;
+}
+
+/**
+ * Avancée de la partie : une étape par tâche avec un enfant choisie pour elle et encore sur le tableau
+ * (les tâches d'adulte ne comptent pas). Aucune étape si la partie est arrêtée.
+ */
+export function gameProgress({ tasks, game }: Pick<Board, 'tasks' | 'game'>): Progress {
+  const steps = game.stopped ? [] : tasks.filter((task) => game.taskIds.includes(task.id) && task.picked && withChild(task));
+  return { done: steps.filter((task) => task.done).length, total: steps.length };
+}
+
+/** La partie continue tant qu'il reste une étape. */
+export function isPlaying(board: Pick<Board, 'tasks' | 'game'>): boolean {
+  const { done, total } = gameProgress(board);
+  return done < total;
+}
 
 /** Enfants qui lancent le dé de la langue et celui des tâches : ils échangent à chaque partie (un seul lance les deux). */
 export function diceRollers(members: Member[], gameCount: number): [Member | undefined, Member | undefined] {

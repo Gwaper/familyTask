@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStart, diceRollers, isPlaying, pickTasks } from '../../../shared/session.ts';
+import { canStart, diceRollers, gameProgress, isPlaying, pickTasks } from '../../../shared/session.ts';
 import type { Member, MemberRole, Task } from '../../../shared/types.ts';
 import { chooserGroups, tasksByAdult } from './groups.ts';
 
@@ -57,6 +57,13 @@ describe('isPlaying', () => {
     const leftover = kid(9, false); // restée d'une partie précédente
     expect(isPlaying({ tasks: [kid(1, true), kid(2, false), adult, leftover], game })).toBe(true);
     expect(isPlaying({ tasks: [kid(1, true), kid(2, true), adult, leftover], game })).toBe(false);
+  });
+
+  it('compte une étape par tâche avec un enfant de la partie', () => {
+    const tasks = [kid(1, true), kid(2, false), task(3, { picked: true, done: true }), kid(9, true)];
+    expect(gameProgress({ tasks, game })).toEqual({ done: 1, total: 2 });
+    expect(gameProgress({ tasks, game: { ...game, stopped: true } })).toEqual({ done: 0, total: 0 });
+    expect(gameProgress({ tasks: [], game })).toEqual({ done: 0, total: 0 });
   });
 
   it('ne compte pas une partie arrêtée, ni une tâche retirée du tableau', () => {
