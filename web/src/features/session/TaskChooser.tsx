@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { localDate } from '../../../../shared/due.ts';
 import { canStart, withChild } from '../../../../shared/session.ts';
 import type { Board, Mode, Task } from '../../../../shared/types.ts';
 import { toggleId, assignedMembers } from '../../common/lib/board.ts';
 import { Bi } from '../../common/ui/Bi.tsx';
+import { DueBadge, LastDone } from '../../common/ui/DueBadge.tsx';
 import { both, ordered, t, type Bilingual } from '../../common/lib/i18n.ts';
 import { CheckIcon } from '../../common/ui/icons.tsx';
 import { CREW_CHOICES } from '../manage/roles.ts';
@@ -46,12 +48,14 @@ export function TaskChooser({ board, mode, onStart, onRemove, onClose }: Props) 
           <span className="emoji-blob"><PictureView value={task.icon} size={52} /></span>
           <strong>{name.main}</strong>
           {name.sub && <span className="tile-sub">{name.sub}</span>}
+          <LastDone task={task} lang={lang} />
           <span className="tile-people">
             {removable
               ? assignedMembers(board, task).map((m) => <Avatar key={m.id} member={m} size={32} />)
               : mode === 'family' && <span title={both(CREW_CHOICES[task.crew].label)}>{CREW_CHOICES[task.crew].emoji}</span>}
           </span>
         </button>
+        <DueBadge task={task} />
         {isSelected && <span className="tile-check" aria-hidden="true"><CheckIcon /></span>}
         {removable && !isSelected && (
           <button className="tile-remove" onClick={() => onRemove(task)} aria-label={both(t.removeFromBoard)} title={both(t.removeFromBoard)}>
@@ -69,7 +73,7 @@ export function TaskChooser({ board, mode, onStart, onRemove, onClose }: Props) 
           <span>{title.main}</span>
           <span className="manage-title-es">{title.sub}</span>
         </h2>
-        {chooserGroups(board.tasks).map(([group, tasks]) => {
+        {chooserGroups(board.tasks, localDate()).map(([group, tasks]) => {
           const heading = ordered(GROUP_TITLES[group], lang);
           return (
             <section key={group} className="chooser-group">

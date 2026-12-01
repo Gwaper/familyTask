@@ -6,7 +6,7 @@ import { createSqliteStore } from './adapters/sqlite/sqliteStore.ts';
 import { applyFamilyCrews, importFamilyTasks } from './application/familyTasks.ts';
 import { applyDueReset } from './application/reset.ts';
 import { seed } from './application/seed.ts';
-import { isValidTime, type ResetConfig } from './domain/reset.ts';
+import { isValidTime, localParts, type ResetConfig } from './domain/reset.ts';
 
 const port = Number(process.env.PORT ?? 8090);
 const dataDir = process.env.DATA_DIR ?? './data/kanban';
@@ -33,7 +33,8 @@ checkReset(); // rattrapage si le serveur était éteint à l'heure prévue
 const timer = setInterval(checkReset, 60_000);
 
 const familyCode = process.env.FAMILY_CODE?.trim() || undefined;
-const app = createApp({ store, photosDir, familyCode, staticDir: existsSync(staticDir) ? staticDir : undefined });
+const today = () => localParts(new Date(), reset.timeZone).date;
+const app = createApp({ store, photosDir, familyCode, today, staticDir: existsSync(staticDir) ? staticDir : undefined });
 const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, () =>
   console.log(`Kanban familial sur http://0.0.0.0:${port} (données : ${dataDir}, remise à zéro : ${reset.time} ${reset.timeZone})`),
 );

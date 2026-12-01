@@ -24,6 +24,7 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Objectif : des parties de 30 min maximum pour habituer des enfants de moins de 5 ans à participer ; on joue ensemble, sans compétition ni classement.
 - Tirage au sort : à partir du choix des tâches (`POST /api/draw`), pas à la remise à zéro. En famille, le dé 🎲 ouvre ce choix. Le tirage remplace les attributions des tâches choisies (1 personne par rôle, équilibré : la moins chargée du rôle, égalités au hasard) ; l'attribution manuelle reste possible.
 - Fréquences : de temps en temps (`once`, jamais remise à zéro), tous les jours, une fois par semaine (remise à zéro le dimanche à `RESET_TIME`).
+- Rappel des tâches hebdomadaires (`shared/due.ts`, `DueBadge.tsx`) : `lastDone` note le jour (fuseau de la famille) où une tâche est finie. Annuler le jour même remet la date d'avant (`prev_done`) ; la remise à zéro et les sessions ne changent pas la date. Simple cloche 🔔, sans texte, à partir de 7 jours ou sans date connue (post-it, en haut à droite ; choix des tâches, session parents, ⚙️). Sur le dé et « Nouveau tirage », un chiffre compte celles qui ne sont pas sur le tableau. La plus ancienne est proposée en premier. Date modifiable dans ⚙️. Toujours jaune doux, jamais rouge.
 - Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même si elle n'est pas choisie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
 - Les 13 tâches de la famille (`server/content/familyTasks.ts`, import : `server/application/familyTasks.ts`) sont importées par lots, une seule fois chacun, au démarrage du serveur (`meta.family_tasks` = nombre de lots importés ; nouvelle tâche = nouveau lot) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
 - Réglages « Qui peut la faire ? » choisis par la famille (`applyFamilyCrews`, `meta.family_crews`) : appliqués une seule fois au démarrage, après l'import, et seulement aux tâches encore sur « Un adulte ».
@@ -58,6 +59,7 @@ server/                         backend hexagonal (règles : .claude/rules/archi
   domain/reset.ts               échéances de remise à zéro (fonctions pures)
   ports/BoardStore.ts           interface du stockage, seule dépendance des cas d'usage
   application/                  cas d'usage : session.ts (démarrer, arrêter, dé rigolo), universe.ts (étapes, jardin, coffre),
+                                tasks.ts (modifier une tâche : date de la dernière fois, étape de la partie),
                                 reset.ts, familyTasks.ts (import unique), seed.ts (données de départ)
   adapters/sqlite/sqliteStore.ts  BoardStore en SQLite : schéma, migrations, requêtes
   adapters/http/                app.ts (routes Hono, fichiers statiques, /photos), auth.ts (code famille), validate.ts (corps JSON)
@@ -65,6 +67,7 @@ server/                         backend hexagonal (règles : .claude/rules/archi
 shared/                         domaine commun front/back (fonctions pures)
   types.ts                      types communs
   session.ts                    règles d'une session : tâches choisies, conditions de départ
+  due.ts                        dernière fois et rappel des tâches hebdomadaires
   challenges.ts                 tirage des défis du dé rigolo ; les défis eux-mêmes dans content/challenges.ts
   links.ts                      règle des tâches liées
   draw.ts                       tirage au sort équilibré (aussi utilisé pour l'animation du dé)
@@ -75,7 +78,8 @@ web/src/                        écran, par fonctionnalité (règles : .claude/r
   features/session/             choix des tâches, commun à la famille et aux parents
   features/parents/             session parents
   features/manage/              vue gestion (/gestion ou /manage)
-  common/ui/                    Bi.tsx (libellé bilingue, espagnol plus petit), icons.tsx (SVG), Picture.tsx, CatsIcon.tsx
+  common/ui/                    Bi.tsx (libellé bilingue, espagnol plus petit), icons.tsx (SVG), Picture.tsx, CatsIcon.tsx,
+                                DueBadge.tsx (cloche 🔔, dernière fois, chiffre sur le dé)
   common/lib/                   i18n.ts (TOUS les textes, { fr, es }), api.ts, useBoard.ts, boardActions.ts, board.ts,
                                 celebrate.ts (sons, confettis), speech.ts, emojis.ts
 ```
@@ -84,7 +88,7 @@ web/src/                        écran, par fonctionnalité (règles : .claude/r
 ```sql
 members(id, name, color, avatar, role 'adult'|'child' DEFAULT 'adult', position)
 tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|'weekly' DEFAULT 'once', crew 'adult'|'child_adult'|'child' DEFAULT 'adult',
-      same_as → tasks SET NULL, picked 0/1, position)
+      same_as → tasks SET NULL, picked 0/1, last_done 'AAAA-MM-JJ' | NULL, prev_done, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
 surprises(id, name_fr, name_es DEFAULT '', icon, position)
 meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = nombre de lots importés, 'family_crews' = '1', 'mode' = 'family' | 'parents',

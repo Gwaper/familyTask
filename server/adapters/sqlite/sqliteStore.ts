@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   crew TEXT NOT NULL DEFAULT 'adult',
   same_as INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
   picked INTEGER NOT NULL DEFAULT 0,
+  last_done TEXT,
+  prev_done TEXT,
   position INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS task_members (
@@ -76,6 +78,7 @@ const toTask = (r: Row, memberIds: number[]): Task => ({
   crew: String(r.crew) as TaskCrew,
   sameAs: r.same_as === null ? null : Number(r.same_as),
   picked: r.picked === 1,
+  lastDone: r.last_done === null ? null : String(r.last_done),
   position: Number(r.position),
   memberIds,
 });
@@ -99,6 +102,8 @@ export function createSqliteStore(file: string): BoardStore {
   addColumnIfMissing(db, 'tasks', 'crew', "TEXT NOT NULL DEFAULT 'adult'");
   addColumnIfMissing(db, 'tasks', 'same_as', 'INTEGER REFERENCES tasks(id) ON DELETE SET NULL');
   addColumnIfMissing(db, 'tasks', 'picked', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'tasks', 'last_done', 'TEXT');
+  addColumnIfMissing(db, 'tasks', 'prev_done', 'TEXT');
   // Anciennes bases : « recurring » (0/1) devient « frequency » ; l'ancienne colonne reste, inutilisée.
   if (addColumnIfMissing(db, 'tasks', 'frequency', "TEXT NOT NULL DEFAULT 'once'")) {
     db.exec("UPDATE tasks SET frequency = 'daily' WHERE recurring = 1");
@@ -168,10 +173,10 @@ export function createSqliteStore(file: string): BoardStore {
 
     createTask(input) {
       const result = db.prepare(
-        'INSERT INTO tasks (name_fr, name_es, icon, done, frequency, crew, same_as, picked, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tasks (name_fr, name_es, icon, done, frequency, crew, same_as, picked, last_done, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         input.nameFr, input.nameEs ?? '', input.icon, flag(input.done), input.frequency ?? 'once', input.crew ?? 'adult',
-        input.sameAs ?? null, flag(input.picked), nextPosition('tasks'),
+        input.sameAs ?? null, flag(input.picked), input.lastDone ?? null, nextPosition('tasks'),
       );
       return Number(result.lastInsertRowid);
     },
@@ -181,9 +186,10 @@ export function createSqliteStore(file: string): BoardStore {
       if (!current) return false;
       const next = { ...current, ...patch };
       db.prepare(
-        'UPDATE tasks SET name_fr = ?, name_es = ?, icon = ?, done = ?, frequency = ?, crew = ?, same_as = ?, picked = ? WHERE id = ?',
+        'UPDATE tasks SET name_fr = ?, name_es = ?, icon = ?, done = ?, frequency = ?, crew = ?, same_as = ?, picked = ?, last_done = ? WHERE id = ?',
       ).run(
-        next.nameFr, next.nameEs, next.icon, flag(next.done), next.frequency, next.crew, next.sameAs, flag(next.picked), id,
+        next.nameFr, next.nameEs, next.icon, flag(next.done), next.frequency, next.crew, next.sameAs, flag(next.picked),
+        next.lastDone, id,
       );
       return true;
     },
@@ -235,6 +241,14 @@ export function createSqliteStore(file: string): BoardStore {
     reorder(table, ids) {
       const update = db.prepare(`UPDATE ${table} SET position = ? WHERE id = ?`);
       transaction(() => ids.forEach((id, index) => update.run(index, id)));
+    },
+
+    recordDone(id, done, today) {
+      if (done) {
+        db.prepare('UPDATE tasks SET prev_done = last_done, last_done = ? WHERE id = ? AND last_done IS NOT ?').run(today, id, today);
+      } else {
+        db.prepare('UPDATE tasks SET last_done = prev_done WHERE id = ? AND last_done = ?').run(id, today);
+      }
     },
 
     resetTasks(frequency) {

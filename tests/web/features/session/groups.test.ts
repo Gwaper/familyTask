@@ -5,17 +5,23 @@ import { chooserGroups, tasksByAdult } from '../../../../web/src/features/sessio
 
 const task = (id: number, patch: Partial<Task> = {}): Task => ({
   id, nameFr: `T${id}`, nameEs: '', icon: '🧸', done: false, frequency: 'once', crew: 'adult',
-  sameAs: null, picked: false, position: id, memberIds: [], ...patch,
+  sameAs: null, picked: false, lastDone: null, position: id, memberIds: [], ...patch,
 });
 const member = (id: number, role: MemberRole): Member => ({ id, name: `m${id}`, color: '#000', avatar: '🙂', role, position: id });
 
 describe('chooserGroups', () => {
   it('propose d’abord les restantes puis les hebdomadaires, sans groupe vide', () => {
     const tasks = [task(1), task(2, { frequency: 'weekly' }), task(3, { picked: true, frequency: 'weekly' }), task(4, { picked: true, done: true })];
-    expect(chooserGroups(tasks).map(([group, list]) => [group, list.map((t) => t.id)])).toEqual([
+    expect(chooserGroups(tasks, '2026-12-01').map(([group, list]) => [group, list.map((t) => t.id)])).toEqual([
       ['onBoard', [3]], ['weekly', [2]], ['others', [1]], ['done', [4]],
     ]);
-    expect(chooserGroups([task(1)]).map(([group]) => group)).toEqual(['others']);
+    expect(chooserGroups([task(1)], '2026-12-01').map(([group]) => group)).toEqual(['others']);
+  });
+
+  it('met d’abord les hebdomadaires faites il y a le plus longtemps', () => {
+    const weekly = (id: number, lastDone: string | null) => task(id, { frequency: 'weekly', lastDone });
+    const [[, list]] = chooserGroups([weekly(1, '2026-11-30'), weekly(2, '2026-11-10'), weekly(3, null)], '2026-12-01');
+    expect(list.map((t) => t.id)).toEqual([3, 2, 1]);
   });
 });
 

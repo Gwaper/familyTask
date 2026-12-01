@@ -1,14 +1,18 @@
+import { isDate } from '../../../shared/due.ts';
 import { FREQUENCIES, MEMBER_ROLES, MODES, TASK_CREWS, type Mode, type MemberFields, type SurpriseFields, type TaskFields } from '../../../shared/types.ts';
 
-type FieldKind = 'string' | 'boolean' | 'id';
+type FieldKind = 'string' | 'boolean' | 'id' | 'date';
 type Spec<T> = { [K in keyof T]: FieldKind };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** `id` : un id entier, ou null (aucun). */
-const hasKind = (value: unknown, kind: FieldKind): boolean =>
-  kind === 'id' ? value === null || Number.isInteger(value) : typeof value === kind;
+/** `id` : un id entier, ou null (aucun). `date` : « AAAA-MM-JJ », ou null (inconnue). */
+function hasKind(value: unknown, kind: FieldKind): boolean {
+  if (kind === 'id') return value === null || Number.isInteger(value);
+  if (kind === 'date') return value === null || (typeof value === 'string' && isDate(value));
+  return typeof value === kind;
+}
 
 /**
  * Lit les champs connus d'un corps JSON. Les champs absents sont ignorés,
@@ -28,7 +32,7 @@ function readFields<T>(body: unknown, spec: Spec<T>): Partial<T> | null {
 
 const TASK_SPEC: Spec<TaskFields> = {
   nameFr: 'string', nameEs: 'string', icon: 'string', frequency: 'string', done: 'boolean', crew: 'string',
-  sameAs: 'id', picked: 'boolean',
+  sameAs: 'id', picked: 'boolean', lastDone: 'date',
 };
 const MEMBER_SPEC: Spec<MemberFields> = { name: 'string', color: 'string', avatar: 'string', role: 'string' };
 
