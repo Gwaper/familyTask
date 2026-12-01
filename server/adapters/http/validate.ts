@@ -35,8 +35,18 @@ const MEMBER_SPEC: Spec<MemberFields> = { name: 'string', color: 'string', avata
 const SURPRISE_SPEC: Spec<SurpriseFields> = { nameFr: 'string', nameEs: 'string', icon: 'string' };
 
 /** Un champ obligatoire fourni doit être non vide (ex. on ne peut pas vider le nom français). */
-const requiredNotEmpty = <T>(fields: Partial<T> | null, keys: (keyof T)[], creating: boolean): Partial<T> | null =>
+const requiredNotEmpty = <T>(fields: Partial<T> | null, keys: readonly (keyof T)[], creating: boolean): Partial<T> | null =>
   fields && keys.every((k) => (fields[k] === undefined ? !creating : fields[k] !== '')) ? fields : null;
+
+/** Création : les champs obligatoires sont tous présents et non vides (le type le garantit ensuite). */
+const filled = <T, K extends keyof T>(fields: Partial<T>, keys: readonly K[]): fields is Partial<T> & Pick<T, K> =>
+  keys.every((k) => fields[k] !== undefined && fields[k] !== '');
+const forCreation = <T, K extends keyof T>(fields: Partial<T> | null, keys: readonly K[]) =>
+  fields && filled(fields, keys) ? fields : null;
+
+const TASK_REQUIRED = ['nameFr', 'icon'] as const;
+const MEMBER_REQUIRED = ['name', 'color', 'avatar'] as const;
+const SURPRISE_REQUIRED = ['nameFr', 'icon'] as const;
 
 /** Un champ à valeurs fixes fourni doit faire partie des valeurs autorisées. */
 const oneOf = <T>(fields: Partial<T> | null, key: keyof T, allowed: readonly unknown[]): Partial<T> | null =>
@@ -44,15 +54,19 @@ const oneOf = <T>(fields: Partial<T> | null, key: keyof T, allowed: readonly unk
 
 export const readTask = (body: unknown, creating: boolean) =>
   oneOf(
-    oneOf(requiredNotEmpty(readFields(body, TASK_SPEC), ['nameFr', 'icon'], creating), 'crew', TASK_CREWS),
+    oneOf(requiredNotEmpty(readFields(body, TASK_SPEC), TASK_REQUIRED, creating), 'crew', TASK_CREWS),
     'frequency', FREQUENCIES,
   );
 
 export const readMember = (body: unknown, creating: boolean) =>
-  oneOf(requiredNotEmpty(readFields(body, MEMBER_SPEC), ['name', 'color', 'avatar'], creating), 'role', MEMBER_ROLES);
+  oneOf(requiredNotEmpty(readFields(body, MEMBER_SPEC), MEMBER_REQUIRED, creating), 'role', MEMBER_ROLES);
 
 export const readSurprise = (body: unknown, creating: boolean) =>
-  requiredNotEmpty(readFields(body, SURPRISE_SPEC), ['nameFr', 'icon'], creating);
+  requiredNotEmpty(readFields(body, SURPRISE_SPEC), SURPRISE_REQUIRED, creating);
+
+export const readNewTask = (body: unknown) => forCreation(readTask(body, true), TASK_REQUIRED);
+export const readNewMember = (body: unknown) => forCreation(readMember(body, true), MEMBER_REQUIRED);
+export const readNewSurprise = (body: unknown) => forCreation(readSurprise(body, true), SURPRISE_REQUIRED);
 
 /** Lit une liste d'ids entiers sous la clé donnée, ou null. */
 export function readIds(body: unknown, key: string): number[] | null {

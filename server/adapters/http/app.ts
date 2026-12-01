@@ -3,7 +3,7 @@ import { basename, extname, join } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
-import { ORDERED_TABLES, type DrawResult, type MemberInput, type SurpriseInput, type TaskInput } from '../../../shared/types.ts';
+import { ORDERED_TABLES, type DrawResult } from '../../../shared/types.ts';
 import { drawLang } from '../../../shared/draw.ts';
 import { canFollow } from '../../../shared/links.ts';
 import { canStart } from '../../../shared/session.ts';
@@ -11,7 +11,9 @@ import { rollChallenge, startSession, stopGame } from '../../application/session
 import { recordStep } from '../../application/universe.ts';
 import type { BoardStore } from '../../ports/BoardStore.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
-import { readCode, readIds, readMember, readMode, readSurprise, readTask } from './validate.ts';
+import {
+  readCode, readIds, readMember, readMode, readNewMember, readNewSurprise, readNewTask, readSurprise, readTask,
+} from './validate.ts';
 
 export interface AppOptions {
   store: BoardStore;
@@ -73,10 +75,9 @@ export function createApp({ store, photosDir, staticDir, familyCode }: AppOption
     sameAs === undefined || sameAs === null || canFollow(store.getBoard().tasks, id, sameAs);
 
   app.post('/api/tasks', async (c) => {
-    const fields = readTask(await jsonBody(c), true);
+    const fields = readNewTask(await jsonBody(c));
     if (!fields || !validLink(fields.sameAs)) return badRequest(c);
-    // readTask(…, true) garantit la présence de nameFr et icon.
-    return c.json({ id: store.createTask(fields as TaskInput) }, 201);
+    return c.json({ id: store.createTask(fields) }, 201);
   });
   app.patch('/api/tasks/:id', async (c) => {
     const fields = readTask(await jsonBody(c), false);
@@ -92,10 +93,9 @@ export function createApp({ store, photosDir, staticDir, familyCode }: AppOption
   });
 
   app.post('/api/members', async (c) => {
-    const fields = readMember(await jsonBody(c), true);
+    const fields = readNewMember(await jsonBody(c));
     if (!fields) return badRequest(c);
-    // readMember(…, true) garantit la présence de name, color et avatar.
-    return c.json({ id: store.createMember(fields as MemberInput) }, 201);
+    return c.json({ id: store.createMember(fields) }, 201);
   });
   app.patch('/api/members/:id', async (c) => {
     const fields = readMember(await jsonBody(c), false);
@@ -104,10 +104,9 @@ export function createApp({ store, photosDir, staticDir, familyCode }: AppOption
   });
 
   app.post('/api/surprises', async (c) => {
-    const fields = readSurprise(await jsonBody(c), true);
+    const fields = readNewSurprise(await jsonBody(c));
     if (!fields) return badRequest(c);
-    // readSurprise(…, true) garantit la présence de nameFr et icon.
-    return c.json({ id: store.createSurprise(fields as SurpriseInput) }, 201);
+    return c.json({ id: store.createSurprise(fields) }, 201);
   });
   app.patch('/api/surprises/:id', async (c) => {
     const fields = readSurprise(await jsonBody(c), false);
