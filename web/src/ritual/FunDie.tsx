@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { challengesFor, type Challenge } from '../../../shared/challenges.ts';
-import type { Lang, Task } from '../../../shared/types.ts';
+import { challengesFor } from '../../../shared/challenges.ts';
+import type { Challenge, Lang, Task } from '../../../shared/types.ts';
 import { playTickSound } from '../celebrate.ts';
 import { ordered } from '../i18n.ts';
 import { BigDie } from './DiceRoll.tsx';

@@ -18,18 +18,18 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Tirage au sort : à partir du choix des tâches (`POST /api/draw`), pas à la remise à zéro. En famille, le dé 🎲 ouvre ce choix. Le tirage remplace les attributions des tâches choisies (1 personne par rôle, équilibré : la moins chargée du rôle, égalités au hasard) ; l'attribution manuelle reste possible.
 - Fréquences : de temps en temps (`once`, jamais remise à zéro), tous les jours, une fois par semaine (remise à zéro le dimanche à `RESET_TIME`).
 - Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même si elle n'est pas choisie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
-- Les 13 tâches de la famille (`server/familyTasks.ts`) sont importées par lots, une seule fois chacun, au démarrage du serveur (`meta.family_tasks` = nombre de lots importés ; nouvelle tâche = nouveau lot) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
+- Les 13 tâches de la famille (`server/content/familyTasks.ts`, import : `server/application/familyTasks.ts`) sont importées par lots, une seule fois chacun, au démarrage du serveur (`meta.family_tasks` = nombre de lots importés ; nouvelle tâche = nouveau lot) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
 - Réglages « Qui peut la faire ? » choisis par la famille (`applyFamilyCrews`, `meta.family_crews`) : appliqués une seule fois au démarrage, après l'import, et seulement aux tâches encore sur « Un adulte ».
 - Les prénoms des enfants ne sont jamais écrits dans le dépôt (public) : ils viennent de ⚙️.
 - Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Un dé par enfant (`diceRollers`) : chaque dé attend que l'enfant affiché au-dessus (appelé par son prénom à voix haute) le touche. Les enfants échangent leurs dés à chaque partie (`meta.game.count`) ; un enfant seul lance les deux. Le serveur fait les deux tirages au premier lancer ; « Annuler » n'est possible qu'avant.
 - Fin de partie (`isPlaying`, `ritual/Party.tsx`) : la fête démarre quand les tâches avec un enfant choisies pour cette partie sont finies. Les tâches d'adulte et celles restées d'une partie précédente ne comptent pas. « On s'arrête là » (avec confirmation) lance une petite fête ; les tâches restantes sont gardées. Une session parents arrête aussi la partie, sans toucher à l'ordre des enfants.
-- Univers (`ritual/Adventure.tsx`, `server/universe.ts`) : un par partie, à tour de rôle (chats → jardin → coffre → tope-là ; `nextUniverse`), en bas du tableau. Même règle pour tous : une tâche finie avec un enfant = une étape (`gameProgress`), tout est fini = la fête. Textes : `UNIVERSE_TEXTS`.
+- Univers (`ritual/Adventure.tsx`, `server/application/universe.ts`) : un par partie, à tour de rôle (chats → jardin → coffre → tope-là ; `nextUniverse`), en bas du tableau. Même règle pour tous : une tâche finie avec un enfant = une étape (`gameProgress`), tout est fini = la fête. Textes : `UNIVERSE_TEXTS`.
   - Chats : Pastis et Mantequilla avancent vers leur maison (miaou). Rien ne dit quel chat est lequel.
   - Jardin : une fleur par étape, un animal à la fin. Gardé d'une partie à l'autre (`meta.garden`), il ne perd jamais rien ; l'écran montre les plus récents. Chaque étape et chaque fin ne comptent qu'une fois (`game.finished`, `game.rewarded`).
   - Coffre : un cadenas par étape ; à la fin, une surprise de 2 ou 3 minutes tirée dans la liste de ⚙️ (table `surprises`). Toutes passent avant de revenir (`meta.surprises`). Pas de surprise si on s'arrête avant la fin.
   - Tope-là : une grande main à taper après chaque étape (elle se ferme seule après 10 s).
-- Dé rigolo (`shared/challenges.ts`, `ritual/FunDie.tsx`) : un seul par partie, sur le post-it d'une tâche avec un enfant tirée au hasard (`game.fun`). On le touche au moment de commencer la tâche ; le défi reste en image sur le post-it (un tap le remontre et le relit). Facultatif : rien n'est bloqué si on ne le lance pas. 4 défis par tâche (retrouvés par le nom français, sinon passe-partout), qui passent tous avant de revenir (`meta.challenges`). Un défi = une façon de faire (voix, bruit, petit rôle), jamais une étape en plus ni une course.
+- Dé rigolo (`shared/challenges.ts`, défis dans `shared/content/challenges.ts`, `ritual/FunDie.tsx`) : un seul par partie, sur le post-it d'une tâche avec un enfant tirée au hasard (`game.fun`). On le touche au moment de commencer la tâche ; le défi reste en image sur le post-it (un tap le remontre et le relit). Facultatif : rien n'est bloqué si on ne le lance pas. 4 défis par tâche (retrouvés par le nom français, sinon passe-partout), qui passent tous avant de revenir (`meta.challenges`). Un défi = une façon de faire (voix, bruit, petit rôle), jamais une étape en plus ni une course.
 - Voix : dans la langue tirée, sinon l'autre langue si le texte ou la voix manque (`chooseSpeech`). Dans ⚙️, 🔊 vérifie toujours l'espagnol.
 - Images : emojis uniquement dans l'interface (plus d'envoi de photos ; le serveur sert encore les photos déjà attribuées).
 - Pas de réordonnancement dans l'interface (les routes `/order` existent mais ne sont plus appelées).
@@ -46,19 +46,22 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 
 ## Arborescence
 ```
-shared/types.ts        types communs front/back
-server/index.ts        démarrage (env, DB, rattrapage de la remise à zéro, minuterie, arrêt propre)
-server/app.ts          routes Hono, fichiers statiques, /photos
-server/auth.ts         code famille (cookie, middleware)
-server/db.ts           schéma, seed, requêtes
-server/familyTasks.ts  liste des tâches de la famille et son import unique
-server/universe.ts     étapes de la partie : jardin et surprise du coffre
-server/reset.ts        logique de remise à zéro (fonctions pures + application)
-shared/session.ts      règles d'une session : tâches choisies, conditions de départ (fonctions pures)
-shared/challenges.ts   défis du dé rigolo et leur tirage (fonctions pures)
-shared/links.ts        règle des tâches liées (fonction pure)
-shared/draw.ts         tirage au sort équilibré (fonction pure, aussi utilisée pour l'animation du dé)
-server/validate.ts     lecture des corps JSON
+server/                         backend hexagonal (règles : .claude/rules/architecture.md)
+  index.ts                      assemblage : env, store SQLite, seed, import, minuterie, serveur, arrêt propre
+  domain/reset.ts               échéances de remise à zéro (fonctions pures)
+  ports/BoardStore.ts           interface du stockage, seule dépendance des cas d'usage
+  application/                  cas d'usage : session.ts (démarrer, arrêter, dé rigolo), universe.ts (étapes, jardin, coffre),
+                                reset.ts, familyTasks.ts (import unique), seed.ts (données de départ)
+  adapters/sqlite/sqliteStore.ts  BoardStore en SQLite : schéma, migrations, requêtes
+  adapters/http/                app.ts (routes Hono, fichiers statiques, /photos), auth.ts (code famille), validate.ts (corps JSON)
+  content/                      listes : familyTasks.ts (tâches et réglages de la famille), seed.ts (données de départ)
+shared/                         domaine commun front/back (fonctions pures)
+  types.ts                      types communs
+  session.ts                    règles d'une session : tâches choisies, conditions de départ
+  challenges.ts                 tirage des défis du dé rigolo ; les défis eux-mêmes dans content/challenges.ts
+  links.ts                      règle des tâches liées
+  draw.ts                       tirage au sort équilibré (aussi utilisé pour l'animation du dé)
+tests/                          TOUS les tests, même arborescence que les sources (règles : .claude/rules/tests.md)
 web/src/i18n.ts        TOUS les textes de l'interface ({ fr, es })
 web/src/Bi.tsx         libellé bilingue des boutons (espagnol plus petit que le français)
 web/src/icons.tsx      icônes dessinées en SVG (flèche, haut-parleur, coche, dé, crayon…)
@@ -119,3 +122,4 @@ Aucune ressource externe : polices système, sons synthétisés (Web Audio), emo
 
 ## Principes de code
 KISS, DRY, jamais `any`, fonctions pures autant que possible (les effets de bord restent dans les handlers, les hooks et `index.ts`).
+Règles détaillées dans `.claude/rules/` : architecture, contenu, tests, principes de code.

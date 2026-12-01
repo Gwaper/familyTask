@@ -4,10 +4,10 @@ import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
-import { challengesFor, type Challenge } from '../../../shared/challenges.ts';
+import { challengesFor } from '../../../shared/challenges.ts';
 import { drawAssignments } from '../../../shared/draw.ts';
 import { diceRollers, gameProgress, isPlaying, isStep, pickTasks } from '../../../shared/session.ts';
-import type { Board, Lang, Member, Mode, Task, Universe } from '../../../shared/types.ts';
+import type { Board, Challenge, Lang, Member, Mode, Task, Universe } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { assignedMembers, patchTask, toggleId } from '../board.ts';
 import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound, playGrowSound, playMeowSound, playUnlockSound } from '../celebrate.ts';
