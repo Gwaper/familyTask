@@ -15,6 +15,7 @@ utilisé chaque jour comme rituel sur un écran partagé, y compris par des enfa
 - Tirage au sort : uniquement par le dé 🎲 de l'en-tête « À faire » du tableau (`POST /api/draw`), pas à la remise à zéro. Il remplace les attributions des tâches « À faire » (1 personne par rôle, équilibré : la moins chargée du rôle, égalités au hasard) ; l'attribution manuelle reste possible.
 - Fréquences : de temps en temps (`once`, jamais remise à zéro), tous les jours, une fois par semaine (remise à zéro le dimanche à `RESET_TIME`).
 - Tâches liées (`sameAs`, « Même personne que ») : au tirage, la tâche reprend, rôle par rôle, la personne de la tâche suivie (même déjà finie). Un seul niveau de lien (`canFollow`, partagé serveur / formulaire). L'attribution manuelle ne se propage pas.
+- Les 12 tâches de la famille (`server/familyTasks.ts`) sont importées une seule fois, au démarrage du serveur (`meta.family_tasks`) : seules celles dont le nom français est absent sont ajoutées ; rien n'est modifié ni supprimé. Changer la liste ensuite n'a aucun effet sur une base déjà importée.
 - Deux grands dés au milieu du tableau pendant le tirage (`ritual/DiceRoll.tsx`) : le premier tire la langue prioritaire de la partie (FR ou ES, `meta.lang`), le second montre la répartition : pendant qu'il tourne, ses points deviennent les têtes des participants, qui circulent d'un emplacement à l'autre en restant droites (`ritual/dice.ts`) ; les points reviennent à l'arrêt. Titres principaux dans cette langue, l'autre en secondaire (`ordered` dans `i18n.ts`), dans la vue rituel seulement. Gerbe de confettis et son à l'arrêt de chaque dé.
 - Images : emojis uniquement dans l'interface (plus d'envoi de photos ; le serveur sert encore les photos déjà attribuées).
 - Pas de réordonnancement dans l'interface (les routes `/order` existent mais ne sont plus appelées).
@@ -36,6 +37,7 @@ server/index.ts        démarrage (env, DB, rattrapage de la remise à zéro, mi
 server/app.ts          routes Hono, fichiers statiques, /photos
 server/auth.ts         code famille (cookie, middleware)
 server/db.ts           schéma, seed, requêtes
+server/familyTasks.ts  liste des tâches de la famille et son import unique
 server/reset.ts        logique de remise à zéro (fonctions pures + application)
 shared/links.ts        règle des tâches liées (fonction pure)
 shared/draw.ts         tirage au sort équilibré (fonction pure, aussi utilisée pour l'animation du dé)
@@ -53,7 +55,7 @@ members(id, name, color, avatar, role 'adult'|'child' DEFAULT 'adult', position)
 tasks(id, name_fr, name_es DEFAULT '', icon, done 0/1, frequency 'once'|'daily'|'weekly' DEFAULT 'once', crew 'adult'|'child_adult'|'child' DEFAULT 'adult',
       same_as → tasks SET NULL, position)
 task_members(task_id → tasks CASCADE, member_id → members CASCADE, PK(task_id, member_id))
-meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es'
+meta(key PK, value)   -- 'last_reset' = 'YYYY-MM-DD', 'seeded' = '1', 'lang' = 'fr' | 'es', 'family_tasks' = '1'
 ```
 Colonnes ajoutées aux bases existantes au démarrage (`addColumnIfMissing`). L'ancienne colonne `recurring` (0/1) est convertie
 une fois en `frequency`, puis n'est plus utilisée.
