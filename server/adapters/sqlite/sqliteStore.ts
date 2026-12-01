@@ -1,8 +1,9 @@
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import {
   NO_GAME, type Board, type Garden, type Surprise, type Game, type Member, type MemberRole, type Task, type TaskCrew, type Frequency,
+  type OrderedTable,
 } from '../../../shared/types.ts';
-import type { BoardStore, OrderedTable } from '../../ports/BoardStore.ts';
+import type { BoardStore } from '../../ports/BoardStore.ts';
 
 type Row = Record<string, SQLOutputValue>;
 

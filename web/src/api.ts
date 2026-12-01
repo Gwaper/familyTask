@@ -1,13 +1,6 @@
-import type { Board, Lang, MemberFields, MemberInput, Mode, SurpriseFields, TaskFields, TaskInput, Universe } from '../../shared/types.ts';
-
-/** Résultat d'un tirage : langue prioritaire (inchangée entre parents), puis [id de tâche, ids des membres tirés]. */
-export interface DrawResult {
-  lang: Lang;
-  universe: Universe;
-  assignments: [number, number[]][];
-}
-
-export type Table = 'tasks' | 'members' | 'surprises';
+import type {
+  Board, DrawResult, MemberFields, MemberInput, Mode, OrderedTable, SurpriseFields, TaskFields, TaskInput,
+} from '../../shared/types.ts';
 
 /** Le serveur demande le code famille (cookie absent ou périmé). */
 export class Unauthorized extends Error {}
@@ -34,7 +27,7 @@ export const api = {
   updateMember: (id: number, patch: Partial<MemberFields>) => request('PATCH', `/api/members/${id}`, patch),
   createSurprise: (input: SurpriseFields) => request('POST', '/api/surprises', input),
   updateSurprise: (id: number, patch: SurpriseFields) => request('PATCH', `/api/surprises/${id}`, patch),
-  remove: (table: Table, id: number) => request('DELETE', `/api/${table}/${id}`),
+  remove: (table: OrderedTable, id: number) => request('DELETE', `/api/${table}/${id}`),
   reset: () => request('POST', '/api/reset'),
   draw: (mode: Mode, taskIds: number[]) => request<DrawResult>('POST', '/api/draw', { mode, taskIds }),
   rollChallenge: () => request<{ challenge: number }>('POST', '/api/game/challenge'),

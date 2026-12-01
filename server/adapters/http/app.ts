@@ -3,13 +3,13 @@ import { basename, extname, join } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
-import type { MemberInput, SurpriseInput, TaskInput } from '../../../shared/types.ts';
+import { ORDERED_TABLES, type DrawResult, type MemberInput, type SurpriseInput, type TaskInput } from '../../../shared/types.ts';
 import { drawLang } from '../../../shared/draw.ts';
 import { canFollow } from '../../../shared/links.ts';
 import { canStart } from '../../../shared/session.ts';
 import { rollChallenge, startSession, stopGame } from '../../application/session.ts';
 import { recordStep } from '../../application/universe.ts';
-import type { BoardStore, OrderedTable } from '../../ports/BoardStore.ts';
+import type { BoardStore } from '../../ports/BoardStore.ts';
 import { requireFamily, sameToken, setFamilyCookie, tokenFor } from './auth.ts';
 import { readCode, readIds, readMember, readMode, readSurprise, readTask } from './validate.ts';
 
@@ -58,7 +58,7 @@ export function createApp({ store, photosDir, staticDir, familyCode }: AppOption
   app.get('/api/board', (c) => c.json(store.getBoard()));
 
   // Routes communes aux tâches et aux membres : réordonnancement et suppression.
-  for (const table of ['tasks', 'members', 'surprises'] satisfies OrderedTable[]) {
+  for (const table of ORDERED_TABLES) {
     app.put(`/api/${table}/order`, async (c) => {
       const ids = readIds(await jsonBody(c), 'ids');
       if (!ids) return badRequest(c);
@@ -127,7 +127,7 @@ export function createApp({ store, photosDir, staticDir, familyCode }: AppOption
     if (!mode || !ids || !canStart(store.getBoard(), mode, ids)) return badRequest(c);
     const assignments = startSession(store, mode, ids, mode === 'family' ? drawLang() : undefined);
     const { lang, game } = store.getBoard();
-    return c.json({ lang, universe: game.universe, assignments: [...assignments] });
+    return c.json({ lang, universe: game.universe, assignments: [...assignments] } satisfies DrawResult);
   });
   app.post('/api/game/stop', (c) => {
     stopGame(store);

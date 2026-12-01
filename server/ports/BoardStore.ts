@@ -1,8 +1,6 @@
 import type {
-  Board, Frequency, Game, Garden, MemberFields, MemberInput, SurpriseFields, SurpriseInput, TaskFields, TaskInput,
+  Board, Frequency, Game, Garden, MemberFields, MemberInput, OrderedTable, SurpriseFields, SurpriseInput, TaskFields, TaskInput,
 } from '../../shared/types.ts';
-
-export type OrderedTable = 'tasks' | 'members' | 'surprises';
 
 /**
  * Stockage du tableau : seule porte de sortie des cas d'usage (`application/`).

@@ -119,6 +119,17 @@ export interface Challenge {
   es: string;
 }
 
+/** Listes ordonnées du tableau : routes `/api/<table>/:id` et `/api/<table>/order`. */
+export const ORDERED_TABLES = ['tasks', 'members', 'surprises'] as const;
+export type OrderedTable = (typeof ORDERED_TABLES)[number];
+
+/** Réponse de `POST /api/draw` : langue prioritaire (inchangée entre parents), univers, puis [id de tâche, ids des membres tirés]. */
+export interface DrawResult {
+  lang: Lang;
+  universe: Universe;
+  assignments: [number, number[]][];
+}
+
 export const PHOTO_PREFIX = 'photo:';
 /** Icône dessinée des deux chats, un blanc et un marron. */
 export const CATS_ICON = 'icon:cats';
