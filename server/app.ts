@@ -170,6 +170,15 @@ export function createApp({ db, photosDir, staticDir, familyCode }: AppOptions):
   });
 
   if (staticDir) {
+    // Le navigateur vérifie toujours s'il y a une nouvelle version de la page ; sinon, il peut garder l'ancienne
+    // après une mise en ligne. Les fichiers de /assets changent de nom à chaque version : ils se gardent sans risque
+    // (sauf la page renvoyée à la place d'un ancien fichier disparu).
+    app.use('/*', async (c, next) => {
+      await next();
+      const isPage = c.res.headers.get('Content-Type')?.startsWith('text/html') ?? false;
+      const keep = c.req.path.startsWith('/assets/') && !isPage;
+      c.header('Cache-Control', keep ? 'public, max-age=31536000, immutable' : 'no-cache');
+    });
     app.use('/*', serveStatic({ root: staticDir }));
     app.get('*', serveStatic({ path: join(staticDir, 'index.html') }));
   }

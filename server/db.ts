@@ -296,10 +296,11 @@ export function startSession(db: Db, mode: Mode, ids: number[], lang?: Lang): Ma
     setMeta(db, 'mode', mode);
     if (lang) setMeta(db, 'lang', lang);
     if (mode === 'family') {
+      // Tire aussi la tâche du dé rigolo ; aucune si la partie n'a pas de tâche avec un enfant.
       const taskId = pickFunTask(getBoard(db).tasks, ids);
       const fun = taskId === null ? null : { taskId, challenge: null };
       const last = getGame(db);
-      setGame(db, { ...NO_GAME, count: last.count + 1, taskIds: ids, fun, universe: nextUniverse(last) });
+      setGame(db, { ...NO_GAME, count: last.count + 1, taskIds: ids, fun, universe: nextUniverse(last, taskId !== null) });
     } else {
       stopGame(db);
     }

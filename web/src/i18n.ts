@@ -59,7 +59,16 @@ export const t = {
   otherTasks: { fr: 'Autres tâches', es: 'Otras tareas' },
   alreadyDone: { fr: 'Déjà faites', es: 'Ya hechas' },
   removeFromBoard: { fr: 'Retirer du tableau', es: 'Quitar del tablero' },
-  needChild: { fr: 'Choisissez aussi une tâche avec un enfant.', es: 'Elegid también una tarea con un niño.' },
+  needTask: { fr: 'Touchez les tâches à faire.', es: 'Tocad las tareas que vais a hacer.' },
+  noChildTask: {
+    fr: 'Sans tâche avec un enfant, il n’y aura ni univers ni fête.',
+    es: 'Sin una tarea con un niño, no habrá mundo ni fiesta.',
+  },
+  offline: { fr: 'L’app n’est plus connectée. Elle réessaie toute seule…', es: 'La app no está conectada. Lo vuelve a intentar sola…' },
+  offlineHelp: {
+    fr: 'Sur ordinateur, vérifiez que la fenêtre de l’app est toujours ouverte.',
+    es: 'En el ordenador, comprobad que la ventana de la app sigue abierta.',
+  },
   needAdult: { fr: 'Ajoutez d’abord un adulte dans ⚙️.', es: 'Añadid primero un adulto en ⚙️.' },
   rollDice: { fr: 'Lancer les dés', es: 'Tirar los dados' },
   drawNow: { fr: 'Tirer au sort', es: 'Sortear' },

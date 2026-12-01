@@ -3,14 +3,11 @@ import { CREW_ROLES, UNIVERSES, type Board, type Game, type Member, type Mode, t
 /** Tâche à laquelle un enfant participe. */
 export const withChild = (task: Task): boolean => CREW_ROLES[task.crew].includes('child');
 
-/**
- * Peut-on lancer cette session ? Au moins une tâche, toutes existantes ; en famille, au moins une avec un
- * enfant ; entre parents, au moins un adulte parmi les membres.
- */
+/** Peut-on lancer cette session ? Au moins une tâche, toutes existantes ; entre parents, au moins un adulte. */
 export function canStart({ tasks, members }: Pick<Board, 'tasks' | 'members'>, mode: Mode, ids: number[]): boolean {
   const chosen = tasks.filter((task) => ids.includes(task.id));
   if (ids.length === 0 || chosen.length !== new Set(ids).size) return false;
-  return mode === 'family' ? chosen.some(withChild) : members.some((m) => m.role === 'adult');
+  return mode === 'family' || members.some((m) => m.role === 'adult');
 }
 
 /**
@@ -27,9 +24,14 @@ export const pickTasks = (tasks: Task[], ids: number[]): Task[] =>
 export const isStep = (task: Task, game: Game): boolean =>
   !game.stopped && game.taskIds.includes(task.id) && task.picked && withChild(task);
 
-/** Univers de la prochaine partie : le suivant dans l'ordre, quel que soit le temps écoulé. */
-export const nextUniverse = (game: Game): Universe =>
-  game.count === 0 ? UNIVERSES[0] : UNIVERSES[(UNIVERSES.indexOf(game.universe) + 1) % UNIVERSES.length];
+/**
+ * Univers de la prochaine partie : le suivant dans l'ordre, quel que soit le temps écoulé.
+ * Une partie sans étape (aucune tâche avec un enfant) n'en montre pas : elle n'use pas son tour.
+ */
+export function nextUniverse(last: Game, hasSteps: boolean): Universe {
+  const current = last.count === 0 ? UNIVERSES.length - 1 : UNIVERSES.indexOf(last.universe);
+  return UNIVERSES[hasSteps ? (current + 1) % UNIVERSES.length : current];
+}
 
 export interface Progress {
   done: number;

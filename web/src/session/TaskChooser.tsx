@@ -31,7 +31,11 @@ export function TaskChooser({ board, mode, onStart, onRemove, onClose }: Props) 
   const ids = chosen.map((task) => task.id);
   const ready = canStart(board, mode, ids);
   const title = ordered(mode === 'family' ? t.chooseFamily : t.chooseParents, lang);
-  const hint = ids.length === 0 || ready ? null : mode === 'family' ? t.needChild : t.needAdult;
+  /** Pourquoi le bouton est grisé, ou ce qui manquera à la partie. */
+  const hint = ids.length === 0 ? t.needTask
+    : !ready ? t.needAdult
+    : mode === 'family' && !chosen.some(withChild) ? t.noChildTask
+    : null;
 
   const renderTile = (task: Task, removable: boolean) => {
     const name = ordered({ fr: task.nameFr, es: task.nameEs }, lang);

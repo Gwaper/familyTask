@@ -59,7 +59,7 @@ export function Column({ kind, lang, count, action, children }: Props) {
         <span className="column-label">
           <span className="column-icon" aria-hidden="true">{icon}</span>
           <span className="column-main">{main}</span>
-          {sub && <span className="column-sub">· {sub}</span>}
+          {sub && <span className="column-sub"><span className="column-dot">· </span>{sub}</span>}
         </span>
         {action && <span className="column-action">{action}</span>}
       </h2>

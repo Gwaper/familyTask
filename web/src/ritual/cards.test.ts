@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardLayout, MAX_CARD, MIN_CARD } from './cards.ts';
+import { cardHeight, cardLayout, MAX_CARD, MIN_CARD } from './cards.ts';
 
 const space = (width: number, height: number) => ({ width, height, columnGap: 16, rowGap: 22 });
 
@@ -13,7 +13,13 @@ describe('cardLayout', () => {
     const rows = Math.ceil(7 / columns);
     expect(card).toBeGreaterThanOrEqual(MIN_CARD);
     expect(columns * card + (columns - 1) * 16).toBeLessThanOrEqual(660);
-    expect(rows * (125 + 0.675 * card) + (rows - 1) * 22).toBeLessThanOrEqual(500);
+    expect(rows * cardHeight(card) + (rows - 1) * 22).toBeLessThanOrEqual(500);
+  });
+
+  it('donne un post-it carré quand il est assez large, jamais plus large que haut', () => {
+    expect(cardHeight(MAX_CARD)).toBe(MAX_CARD);
+    expect(cardHeight(160) / 160).toBeLessThan(1.25);
+    expect(cardHeight(MIN_CARD)).toBeGreaterThan(MIN_CARD);
   });
 
   it('met plusieurs post-it par ligne sur téléphone, et ne dépasse jamais la largeur', () => {

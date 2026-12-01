@@ -35,6 +35,20 @@ describe('tour des univers', () => {
   });
 });
 
+describe('partie sans tâche avec un enfant', () => {
+  it('n’a ni étape ni dé rigolo, et n’use pas le tour d’un univers', () => {
+    startSession(db, 'family', [adult], 'fr');
+    expect(game()).toMatchObject({ count: 1, fun: null });
+    startSession(db, 'family', kids, 'fr');
+    expect(game().universe).toBe('cats');
+    startSession(db, 'family', [adult], 'fr');
+    finish(adult);
+    expect(game().rewarded).toBe(false);
+    startSession(db, 'family', kids, 'fr');
+    expect(game().universe).toBe('garden');
+  });
+});
+
 describe('jardin', () => {
   it('fait pousser une fleur par étape, puis un animal à la fin, sans compter les tâches d’adulte', () => {
     playIn('garden');

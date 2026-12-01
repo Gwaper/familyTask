@@ -3,9 +3,14 @@ export const MIN_CARD = 115;
 export const MAX_CARD = 264;
 /** Largeur pour laquelle les tailles du CSS sont écrites (échelle `--k` = 1). */
 const BASE_CARD = 240;
-/** Hauteur estimée d'un post-it (nom sur 2 lignes) : fixe + part proportionnelle à la largeur. */
-const FIXED_HEIGHT = 125;
-const HEIGHT_RATIO = 0.675;
+/** Hauteur du contenu d'un post-it (noms sur 2 lignes), d'après le CSS : fixe + part proportionnelle à la largeur. */
+const FIXED_HEIGHT = 96;
+const HEIGHT_RATIO = 0.61;
+
+/** Un post-it est carré, ou un peu plus haut que large si son contenu l'exige. */
+export const cardHeight = (card: number): number => Math.max(card, FIXED_HEIGHT + HEIGHT_RATIO * card);
+/** Plus grande largeur dont la hauteur tient dans une ligne (inverse de `cardHeight`). */
+const widthForHeight = (height: number): number => Math.min(height, (height - FIXED_HEIGHT) / HEIGHT_RATIO);
 
 export interface Space {
   width: number;
@@ -22,7 +27,7 @@ export function cardLayout(count: number, { width, height, columnGap, rowGap }: 
   for (let columns = 1; columns <= count; columns++) {
     const rows = Math.ceil(count / columns);
     const rowHeight = (height - rowGap * (rows - 1)) / rows;
-    const card = Math.min(widthFor(columns), (rowHeight - FIXED_HEIGHT) / HEIGHT_RATIO, MAX_CARD);
+    const card = Math.min(widthFor(columns), widthForHeight(rowHeight), MAX_CARD);
     if (card > best.card) best = { columns, card };
   }
   if (best.card < MIN_CARD) {
