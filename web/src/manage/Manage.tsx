@@ -2,6 +2,7 @@ import type { Board } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { Bi } from '../Bi.tsx';
 import { ArrowIcon, RefreshIcon } from '../icons.tsx';
+import { DueBadge, LastDone } from '../DueBadge.tsx';
 import { both, t } from '../i18n.ts';
 import { Avatar, PictureView } from '../Picture.tsx';
 import { postItStyle } from '../ritual/postit.ts';
@@ -57,8 +58,10 @@ export function Manage({ board, mutate }: { board: Board; mutate: Mutate }) {
               <span className="manage-names">
                 <strong>{task.nameFr}</strong>
                 {task.nameEs && <span>{task.nameEs}</span>}
+                <LastDone task={task} />
               </span>
               <span className="pills">
+                <DueBadge task={task} />
                 <Pill kind={task.crew} choice={CREW_CHOICES[task.crew]} />
                 <Pill kind={task.frequency} choice={FREQUENCY_CHOICES[task.frequency]} />
                 {task.sameAs !== null && (

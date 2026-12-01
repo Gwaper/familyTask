@@ -32,7 +32,7 @@ describe('headsAt', () => {
 describe('participants', () => {
   it('ne garde que les rôles demandés par les tâches choisies', () => {
     const task = (id: number, crew: Task['crew']): Task => ({
-      id, nameFr: 'T', nameEs: '', icon: '🧸', done: false, frequency: 'daily', crew, sameAs: null, picked: true, position: 0, memberIds: [],
+      id, nameFr: 'T', nameEs: '', icon: '🧸', done: false, frequency: 'daily', crew, sameAs: null, picked: true, lastDone: null, position: 0, memberIds: [],
     });
     const members = [member(1), member(2, 'child')];
     const tasks = [task(1, 'adult'), task(2, 'child'), task(3, 'child_adult')];

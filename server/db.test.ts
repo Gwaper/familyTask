@@ -148,6 +148,7 @@ describe('adulte / enfant', () => {
     const migrated = openDb(file);
     const { members, tasks } = getBoard(migrated);
     expect([members[0].role, tasks[0].crew, tasks[0].sameAs]).toEqual(['adult', 'adult', null]);
+    expect(tasks[0].lastDone).toBeNull();
     expect(tasks.slice(0, 2).map((t) => t.frequency)).toEqual(['daily', 'once']);
     updateTask(migrated, tasks[0].id, { frequency: 'weekly' });
     migrated.close();

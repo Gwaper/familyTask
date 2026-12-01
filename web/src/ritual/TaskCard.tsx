@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import type { Lang, Member, Task } from '../../../shared/types.ts';
+import { DueBadge } from '../DueBadge.tsx';
 import { both, ordered, t } from '../i18n.ts';
 import { Avatar, PictureView } from '../Picture.tsx';
 import { say, useCanSpeak } from '../speech.ts';
@@ -40,6 +41,7 @@ export function CardContent({ task, members, lang, fun, onOpen, onMove }: Omit<P
           <SpeakIcon />
         </button>
       )}
+      <DueBadge task={task} />
       {fun && !task.done && (
         <button
           className={fun.emoji ? 'card-fun' : 'card-fun card-fun-new'}

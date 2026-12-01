@@ -226,6 +226,56 @@ describe('upload de photos', () => {
   });
 });
 
+describe('dernière fois', () => {
+  let day = '2026-12-01';
+  let id = 0;
+  const patch = async (body: unknown) => (await send('PATCH', `/api/tasks/${id}`, body)).status;
+  const lastDone = async () => (await board()).tasks.find((t) => t.id === id)?.lastDone;
+
+  beforeEach(async () => {
+    day = '2026-12-01';
+    app = createApp({ db: openDb(':memory:'), photosDir: '/nonexistent', today: () => day });
+    id = (await (await send('POST', '/api/tasks', { nameFr: 'Arroser', icon: '🌱', frequency: 'weekly' })).json()).id;
+  });
+
+  it('note le jour où la tâche est finie, et reprend la date d’avant si on annule le jour même', async () => {
+    expect(await lastDone()).toBeNull();
+    await patch({ done: true });
+    expect(await lastDone()).toBe('2026-12-01');
+    await patch({ done: false });
+    expect(await lastDone()).toBeNull();
+
+    await patch({ done: true });
+    day = '2026-12-08';
+    await patch({ done: false }); // pour la refaire : ce n'est pas une annulation
+    expect(await lastDone()).toBe('2026-12-01');
+    await patch({ done: true });
+    await patch({ done: true }); // deux écrans envoient la même chose
+    expect(await lastDone()).toBe('2026-12-08');
+    await patch({ done: false });
+    expect(await lastDone()).toBe('2026-12-01');
+  });
+
+  it('garde la date avec une nouvelle session, la remise à zéro ou une autre modification', async () => {
+    await patch({ done: true });
+    await send('POST', '/api/draw', { mode: 'parents', taskIds: [id] });
+    expect(await lastDone()).toBe('2026-12-01');
+    await patch({ frequency: 'daily', done: true });
+    await send('POST', '/api/reset');
+    await patch({ nameFr: 'Arroser les plantes' });
+    expect(await lastDone()).toBe('2026-12-01');
+  });
+
+  it('accepte une date saisie à la main, ou aucune, et refuse une date impossible', async () => {
+    expect(await patch({ lastDone: '2026-11-20' })).toBe(200);
+    expect(await lastDone()).toBe('2026-11-20');
+    expect(await patch({ lastDone: '2026-02-30' })).toBe(400);
+    expect(await patch({ lastDone: 'hier' })).toBe(400);
+    expect(await patch({ lastDone: null })).toBe(200);
+    expect(await lastDone()).toBeNull();
+  });
+});
+
 describe('fichiers statiques', () => {
   it('fait vérifier la page à chaque visite, et garde les fichiers versionnés', async () => {
     const staticDir = mkdtempSync(join(tmpdir(), 'web-'));

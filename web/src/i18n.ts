@@ -78,6 +78,8 @@ export const t = {
   parentsSession: { fr: 'Session parents', es: 'Sesión de padres' },
   familyMode: { fr: 'Mode famille', es: 'Modo familia' },
   noAdult: { fr: 'Sans adulte', es: 'Sin adulto' },
+  due: { fr: 'À faire', es: 'Pendiente' },
+  lastDone: { fr: 'Faite la dernière fois le', es: 'Hecha por última vez el' },
   listen: { fr: 'Écouter', es: 'Escuchar' },
   resetDay: { fr: 'Remettre à zéro', es: 'Reiniciar' },
   confirmReset: {
@@ -145,6 +147,14 @@ export const UNIVERSE_TEXTS: Record<Universe, { name: Bilingual; start: Bilingua
     end: { fr: 'Bravo la famille ! Tapez-vous tous dans les mains !', es: '¡Bravo, familia! ¡Chocad todos las manos!' },
   },
 };
+
+/** « Faite il y a 5 jours » ; `days` vaut null si aucune date n'est connue. */
+export function lastDoneText(days: number | null): Bilingual {
+  if (days === null) return { fr: 'Aucune date notée', es: 'Sin fecha anotada' };
+  if (days === 0) return { fr: 'Faite aujourd’hui', es: 'Hecha hoy' };
+  if (days === 1) return { fr: 'Faite hier', es: 'Hecha ayer' };
+  return { fr: `Faite il y a ${days} jours`, es: `Hecha hace ${days} días` };
+}
 
 /** Appelle un enfant à lancer son dé. */
 export const yourTurn = (name: string): Bilingual => ({ fr: `${name}, à toi !`, es: `¡${name}, te toca!` });

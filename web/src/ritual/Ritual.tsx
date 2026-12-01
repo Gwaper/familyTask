@@ -15,6 +15,7 @@ import { Adventure, WALK_MS } from './Adventure.tsx';
 import { participants } from './dice.ts';
 import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
 import { FunDie } from './FunDie.tsx';
+import { DueCount } from '../DueBadge.tsx';
 import { HighFive } from './HighFive.tsx';
 import { Party, partySpeech, type PartyKind } from './Party.tsx';
 import { both, ordered, t, UNIVERSE_TEXTS, yourTurn } from '../i18n.ts';
@@ -273,6 +274,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         action={kind === 'todo' ? (
           <button className="draw-button" onClick={() => setChoosing('family')} disabled={phase !== null} aria-label={both(t.draw)} title={both(t.draw)}>
             <span className="die"><DieIcon /></span>
+            <DueCount tasks={board.tasks} />
           </button>
         ) : (
           <>

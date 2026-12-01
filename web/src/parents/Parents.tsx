@@ -3,6 +3,7 @@ import type { Board, Task } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { patchTask } from '../board.ts';
 import { Bi } from '../Bi.tsx';
+import { DueBadge, DueCount } from '../DueBadge.tsx';
 import { t } from '../i18n.ts';
 import { ArrowIcon, CheckIcon, RefreshIcon } from '../icons.tsx';
 import { Avatar, PictureView } from '../Picture.tsx';
@@ -30,6 +31,7 @@ export function Parents({ board, mutate }: { board: Board; mutate: Mutate }) {
           <span className="manage-names">
             <strong>{task.nameFr}</strong>
             {task.nameEs && <span>{task.nameEs}</span>}
+            <DueBadge task={task} />
           </span>
         </button>
       ))}
@@ -62,6 +64,7 @@ export function Parents({ board, mutate }: { board: Board; mutate: Mutate }) {
           <button className="pill-button pill-add" onClick={() => setChoosing(true)}>
             <span className="pill-button-dot"><RefreshIcon /></span>
             <Bi text={t.newDraw} />
+            <DueCount tasks={board.tasks} />
           </button>
         </footer>
       </div>
