@@ -1,4 +1,5 @@
 import type { Lang, Member } from '../../../shared/types.ts';
+import { WalkingCats } from '../CatsIcon.tsx';
 import { ordered, t } from '../i18n.ts';
 import { Avatar } from '../Picture.tsx';
 
@@ -14,13 +15,20 @@ interface Props {
   onClose: () => void;
 }
 
-/** Toute la famille danse. Un tap sur le pouce ferme la fête. */
+/** Toute la famille danse (avec les chats, arrivés chez eux, si tout est fini). Un tap sur le pouce ferme la fête. */
 export function Party({ kind, members, lang, onClose }: Props) {
   const text = ordered(PARTY_TEXT[kind], lang);
   return (
     <div className="overlay party" role="dialog" aria-label={text.main}>
       <div className="bubble">
-        <div className="party-icon" aria-hidden="true">{kind === 'finished' ? '🎉' : '👏'}</div>
+        {kind === 'finished' ? (
+          <div className="party-icon party-cats" aria-hidden="true">
+            <span className="party-dancer"><WalkingCats /></span>
+            <span>🏡</span>
+          </div>
+        ) : (
+          <div className="party-icon" aria-hidden="true">👏</div>
+        )}
         <div className="party-family">
           {members.map((member, i) => (
             <span key={member.id} className="party-dancer" style={{ animationDelay: `${i * -0.2}s` }}>

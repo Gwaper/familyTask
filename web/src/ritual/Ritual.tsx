@@ -5,11 +5,12 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { drawAssignments } from '../../../shared/draw.ts';
-import { diceRollers, isPlaying, pickTasks } from '../../../shared/session.ts';
+import { diceRollers, gameProgress, isPlaying, pickTasks, withChild } from '../../../shared/session.ts';
 import type { Board, Lang, Member, Mode, Task } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { assignedMembers, patchTask, toggleId } from '../board.ts';
-import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound } from '../celebrate.ts';
+import { burstConfetti, launchConfetti, playAllDoneSound, playDoneSound, playMeowSound } from '../celebrate.ts';
+import { Adventure, WALK_MS } from './Adventure.tsx';
 import { participants } from './dice.ts';
 import { DiceRoll, type RollPhase } from './DiceRoll.tsx';
 import { Party, PARTY_TEXT, type PartyKind } from './Party.tsx';
@@ -83,9 +84,15 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     if (!done) return setCelebrated(null);
 
     setCelebrated(task.id);
-    // La dernière tâche avec un enfant de la partie vient d'être finie : c'est la fête.
-    if (isPlaying(board) && !isPlaying(patchTask(board, task.id, { done }))) return celebrate('finished');
     playDoneSound();
+    if (isPlaying(board)) {
+      if (board.game.taskIds.includes(task.id) && withChild(task)) playMeowSound();
+      // Dernière étape : les chats rentrent chez eux, puis c'est la fête.
+      if (!isPlaying(patchTask(board, task.id, { done }))) {
+        setTimeout(() => celebrate('finished'), WALK_MS);
+        return;
+      }
+    }
     if (task.memberIds.length === 0) {
       setPicker({ taskId: task.id, ask: true });
       say(t.whoDidIt, lang);
@@ -150,6 +157,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
       setPreview(new Map(result.assignments));
       setPhase('tasksDone');
       await wait(LANDED_MS);
+      say(t.adventureStart, result.lang);
     }, (b) => ({ ...b, tasks: pickTasks(b.tasks, ids) })).finally(() => {
       setPhase(null);
       setRolledLang(null);
@@ -203,12 +211,6 @@ export function Ritual({ board, mutate, setPaused }: Props) {
         kind={kind}
         lang={lang}
         count={onBoard.length}
-        footer={kind === 'todo' && isPlaying(board) && phase === null && (
-          <button className="stop-game" onClick={stopGame}>
-            <span aria-hidden="true">👋</span> {ordered(t.stopHere, lang).main}
-            <small>{ordered(t.stopHere, lang).sub}</small>
-          </button>
-        )}
         action={kind === 'todo' ? (
           <button className="draw-button" onClick={() => setChoosing('family')} disabled={phase !== null} aria-label={both(t.draw)} title={both(t.draw)}>
             <span className="die"><DieIcon /></span>
@@ -256,6 +258,7 @@ export function Ritual({ board, mutate, setPaused }: Props) {
     );
   };
 
+  const progress = gameProgress(board);
   const dragged = draggedId === null ? undefined : findTask(draggedId);
   const pickerTask = picker ? findTask(picker.taskId) : undefined;
 
@@ -275,6 +278,18 @@ export function Ritual({ board, mutate, setPaused }: Props) {
           )}
         </DragOverlay>
       </DndContext>
+      {progress.total > 0 && phase === null && (
+        <Adventure
+          progress={progress}
+          lang={lang}
+          action={isPlaying(board) && (
+            <button className="stop-game" onClick={stopGame} aria-label={both(t.stopHere)}>
+              <span aria-hidden="true">👋</span>
+              <span>{ordered(t.stopHere, lang).main}<small>{ordered(t.stopHere, lang).sub}</small></span>
+            </button>
+          )}
+        />
+      )}
       {phase && (
         <DiceRoll
           phase={phase}

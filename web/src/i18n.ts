@@ -82,7 +82,15 @@ export const t = {
   },
   ok: { fr: 'OK', es: 'OK' },
   tapDie: { fr: 'Touchez le dé !', es: '¡Tocad el dado!' },
-  bravo: { fr: 'Bravo la famille !', es: '¡Bravo, familia!' },
+  bravo: {
+    fr: 'Bravo la famille ! Pastis et Mantequilla sont à la maison !',
+    es: '¡Bravo, familia! ¡Pastis y Mantequilla ya están en casa!',
+  },
+  adventure: { fr: 'Pastis et Mantequilla rentrent à la maison', es: 'Pastis y Mantequilla vuelven a casa' },
+  adventureStart: {
+    fr: 'Aidons Pastis et Mantequilla à rentrer à la maison !',
+    es: '¡Ayudemos a Pastis y Mantequilla a volver a casa!',
+  },
   bravoStopped: { fr: 'Bravo ! On continuera une autre fois.', es: '¡Bravo! Seguiremos otro día.' },
   stopHere: { fr: 'On s’arrête là', es: 'Lo dejamos aquí' },
   confirmStop: {
